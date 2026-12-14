@@ -114,6 +114,11 @@ export function speakCircle(circle) {
     else if (circle.potUsd) {
       parts.push(`Right now it holds ${money(circle.potUsd)} in USDC, read live from the vault contract.`);
       if (circle.live?.sharePriceUsdc) parts.push(`One share is worth about ${circle.live.sharePriceUsdc.toFixed(4)} USDC.`);
+      if (typeof circle.live?.netApy === "number") {
+        const pct = (circle.live.netApy * 100).toFixed(2);
+        const yearly = Math.round(1000 * circle.live.netApy);
+        parts.push(`Depositors currently earn about ${pct} percent net APY, paid from borrower interest. At that rate, 1,000 USDC left for a year would earn roughly ${yearly} USDC. The rate moves and is not guaranteed.`);
+      }
       const a = circle.live?.activity;
       if (a) parts.push(`In the last ${a.windowBlocks} blocks, roughly the last half hour, it saw ${a.events} event${a.events === 1 ? "" : "s"} including ${a.deposits} deposit${a.deposits === 1 ? "" : "s"} and ${a.withdrawals} withdrawal${a.withdrawals === 1 ? "" : "s"}. That is real money moving while we talk.`);
     }

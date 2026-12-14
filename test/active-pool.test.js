@@ -15,7 +15,7 @@ test("active pool anchor is registered as a live savings pool", () => {
 test("agent speaks the active pool with real activity, honestly labelled", async () => {
   const registry = new Registry();
   const enrich = async (circles) => circles.map((c) => c.kind === "savings-pool"
-    ? { ...c, potUsd: 90_944_622.18, live: { sharePriceUsdc: 1.1109, activity: { windowBlocks: 1000, events: 40, deposits: 18, withdrawals: 9 } } }
+    ? { ...c, potUsd: 90_944_622.18, live: { sharePriceUsdc: 1.1109, netApy: 0.0323, activity: { windowBlocks: 1000, events: 40, deposits: 18, withdrawals: 9 } } }
     : c);
   const tools = createTools(registry, enrich);
   const reply = await answerDeterministic(tools, registry, "I need an active pool with real activity");
@@ -23,6 +23,8 @@ test("agent speaks the active pool with real activity, honestly labelled", async
   assert.match(reply, /\$90,944,622\.18/);
   assert.match(reply, /18 deposits/);
   assert.match(reply, /not a rotating circle/);
+  assert.match(reply, /3\.23 percent net APY/);
+  assert.match(reply, /roughly 32 USDC/);
   const direct = speakCircle(await tools.getCircleStatus({ name: "Morpho" }));
   assert.match(direct, /real money moving/);
 });

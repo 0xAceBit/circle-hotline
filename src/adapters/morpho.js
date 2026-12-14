@@ -56,6 +56,28 @@ async function recentActivity(block) {
   }
 }
 
+async function readNetApy() {
+  // Morpho's public API quotes the vault's net APY (borrower interest plus
+  // rewards, after the curator performance fee). Failure degrades to null:
+  // the agent then says the yield is not read, never guesses a rate.
+  try {
+    const response = await fetch("https://api.morpho.org/graphql", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        query: `query { vaultByAddress(address: "${MORPHO_STEAKHOUSE_USDC.vault}", chainId: 8453) { state { netApy avgNetApy fee } } }`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const json = await response.json();
+    const state = json?.data?.vaultByAddress?.state;
+    if (!state || typeof state.netApy !== "number") return null;
+    return { netApy: state.netApy, avgNetApy: state.avgNetApy ?? null, performanceFee: state.fee ?? null };
+  } catch {
+    return null;
+  }
+}
+
 export async function readMorpho(rpcUrl = process.env.BASE_RPC_URL ?? "https://mainnet.base.org") {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
   const [assetsWords, supplyWords, block] = await Promise.all([
@@ -66,11 +88,14 @@ export async function readMorpho(rpcUrl = process.env.BASE_RPC_URL ?? "https://m
   if (!assetsWords || !supplyWords) throw new Error("Morpho vault did not answer totalAssets/totalSupply");
   const totalAssetsUsdc = Number(assetsWords[0]) / 10 ** MORPHO_STEAKHOUSE_USDC.assetDecimals;
   const totalShares = Number(supplyWords[0]) / 10 ** MORPHO_STEAKHOUSE_USDC.shareDecimals;
-  const activity = await recentActivity(block);
+  const [activity, apy] = await Promise.all([recentActivity(block), readNetApy()]);
   const value = {
     totalAssetsUsdc: Math.round(totalAssetsUsdc * 100) / 100,
     totalShares,
     sharePriceUsdc: totalShares ? totalAssetsUsdc / totalShares : null,
+    netApy: apy?.netApy ?? null,
+    avgNetApy: apy?.avgNetApy ?? null,
+    performanceFee: apy?.performanceFee ?? null,
     activity,
     block,
     readAt: new Date().toISOString(),
@@ -92,6 +117,9 @@ export async function enrichMorpho(circle) {
       live: {
         kind: "savings-pool",
         sharePriceUsdc: live.sharePriceUsdc,
+        netApy: live.netApy,
+        avgNetApy: live.avgNetApy,
+        performanceFee: live.performanceFee,
         activity: live.activity,
         block: live.block,
         readAt: live.readAt,
