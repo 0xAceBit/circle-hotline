@@ -31,6 +31,18 @@ Built for the **Twilio Voice AI Hackathon, Track 1: The Voice AI Agent**
 - **First live adapter: Torntine (BNB Chain mainnet).** Reads the Stack
   vault's USDC and USDT balances and confirms the circle factory contract,
   with block number and timestamp attached to every read.
+- **Two active contracts, compared honestly: Steakhouse USDC and Gauntlet
+  USDC Prime on Morpho (Base mainnet).** Gauntlet verified 14 Dec 2026 at
+  about $297.9M, 4.33% net APY, no performance fee, against Steakhouse at
+  $90.9M, 3.23% net after a 25% fee. The call covers the borrower side
+  too: weighted borrower rate (about 4.88%), utilisation (about 89%),
+  market liquidity, top collateral concentration (cbBTC about 83% for
+  Steakhouse) and a stated health verdict with flags. Borrower headcount
+  is not exposed by Morpho's API, so borrowed amounts are spoken, never a
+  count. Open registration proposition in `docs/ADD-YOUR-POOL.md`: ERC-4626
+  savings pools go live immediately through a generic adapter; circles
+  register with contract verification and join adapter-pending until their
+  protocol adapter is verified.
 - **Active-pool anchor: Steakhouse USDC on Morpho (Base mainnet).** The
   rotating-savings field is real but tiny, so the hotline also reads a
   genuinely active savings pool: the Morpho ERC-4626 vault

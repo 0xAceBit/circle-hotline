@@ -87,9 +87,12 @@ export function createTools(registry, enrichAll) {
       const ranked = rankTrending(all);
       const scoreOf = (c) => ranked.find((r) => r.circle.id === c.id)?.score ?? 0;
       const shape = (c) => ({
-        name: c.name, chain: c.chain, status: c.status, potUsd: c.potUsd,
+        name: c.name, chain: c.chain, status: c.status, kind: c.kind ?? "circle", potUsd: c.potUsd,
         members: c.members, contribution: c.contribution,
         roundLengthDays: c.roundLengthDays, trendingScore: scoreOf(c),
+        netApy: c.live?.netApy ?? null,
+        performanceFee: c.live?.performanceFee ?? null,
+        healthVerdict: c.live?.health?.verdict ?? null,
       });
       return { a: shape(left), b: shape(right) };
     },
@@ -118,6 +121,16 @@ export function speakCircle(circle) {
         const pct = (circle.live.netApy * 100).toFixed(2);
         const yearly = Math.round(1000 * circle.live.netApy);
         parts.push(`Depositors currently earn about ${pct} percent net APY, paid from borrower interest. At that rate, 1,000 USDC left for a year would earn roughly ${yearly} USDC. The rate moves and is not guaranteed.`);
+      }
+      const h = circle.live?.health;
+      if (h) {
+        parts.push(`On the borrower side, it supplies ${h.markets} lending markets. Borrowers there pay about ${(h.weightedBorrowApy * 100).toFixed(2)} percent, and utilisation is about ${Math.round(h.weightedUtilization * 100)} percent, meaning most supplied USDC is actually lent out, with about ${money(h.marketLiquidityUsdc)} of liquidity still available in those markets.`);
+        parts.push(`Health check: ${h.verdict}. Its largest collateral is ${h.topCollateral} at about ${Math.round(h.topCollateralShare * 100)} percent of allocations${h.flags.length ? `, and I flag this: ${h.flags.join("; ")}` : ""}. That is a live read, not a guarantee.`);
+      }
+      if (typeof circle.live?.performanceFee === "number") {
+        parts.push(circle.live.performanceFee > 0
+          ? `The curator takes a ${Math.round(circle.live.performanceFee * 100)} percent performance fee, already reflected in the net rate.`
+          : "The curator takes no performance fee on this pool, which is part of why its net rate is higher.");
       }
       const a = circle.live?.activity;
       if (a) parts.push(`In the last ${a.windowBlocks} blocks, roughly the last half hour, it saw ${a.events} event${a.events === 1 ? "" : "s"} including ${a.deposits} deposit${a.deposits === 1 ? "" : "s"} and ${a.withdrawals} withdrawal${a.withdrawals === 1 ? "" : "s"}. That is real money moving while we talk.`);
@@ -167,7 +180,7 @@ export async function answerDeterministic(tools, registry, text) {
     if (named.length >= 2) {
       const result = await tools.compareCircles({ a: named[0].name, b: named[1].name });
       if (result.error) return result.error;
-      const line = (c) => `${c.name} on ${c.chain}: pot ${money(c.potUsd) ?? "unknown"}, ${c.members ?? "unknown"} members, trending score ${c.trendingScore}.`;
+      const line = (c) => `${c.name} on ${c.chain}: pot ${money(c.potUsd) ?? "unknown"}${typeof c.netApy === "number" ? `, net APY about ${(c.netApy * 100).toFixed(2)} percent${typeof c.performanceFee === "number" ? ` after a ${Math.round(c.performanceFee * 100)} percent performance fee` : ""}` : `, ${c.members ?? "unknown"} members`}, trending score ${c.trendingScore}.`;
       return `${line(result.a)} ${line(result.b)} Want the full story on either one?`;
     }
     return "Name two circles and I will compare them, for example: compare Torntine and the Lagos Ajo Circle.";
@@ -182,8 +195,9 @@ export async function answerDeterministic(tools, registry, text) {
     }
     return `In ${result.circle}, position ${result.position} is about ${result.roundsAway} rounds away, roughly ${result.approxDaysAway} days. ${result.note}`;
   }
-  if (/\b(active|real activity|actually.*(users|people|moving)|biggest pool|active pool|active market)\b/.test(lower)) {
-    const pool = registry.list().find((c) => c.kind === "savings-pool");
+  if (/\b(active|real activity|actually.*(users|people|moving)|biggest pool|active pool|active market|borrowers?|lending rate|borrow rate|healthy|health|utili[sz]ation)\b/.test(lower)) {
+    const named = registry.findByName(text);
+    const pool = named?.kind === "savings-pool" ? named : registry.list().find((c) => c.kind === "savings-pool");
     if (pool) return speakCircle(await tools.getCircleStatus({ name: pool.name }));
   }
   if (/\b(hot|trending|rising|popular|best|top)\b/.test(lower)) {

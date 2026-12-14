@@ -95,3 +95,21 @@ share price and recent deposit/withdrawal activity at request time; the
 agent labels it a savings pool, not a rotating circle. Trending now ranks
 live measured entries ahead of preview entries, so the active pool leads
 "what is hot" honestly. 17 tests passing.
+
+## Borrowers, health, second contract, open registry (14 Dec, Wilfred's ask)
+
+- Morpho adapter generalised to two vaults and now reads allocation:
+  weighted borrower rate, utilisation, market liquidity, top collateral
+  concentration, idle share, health verdict with stated rules and flags.
+  Steakhouse live: borrowers about 4.88%, utilisation about 89%, cbBTC
+  about 83% concentration flagged, verdict healthy with concentration to
+  watch. Borrower headcount is not exposed, so amounts are spoken.
+- Second active contract: Gauntlet USDC Prime, about $297.9M, 4.33% net
+  APY, no performance fee, against Steakhouse $90.9M at 3.23% after 25%.
+  Comparison tool speaks both rates and fees.
+- Open proposition (docs/ADD-YOUR-POOL.md): user savings pools answering
+  ERC-4626 go live immediately through a generic adapter with verification
+  tiers; circles register contract-verified as adapter-pending until their
+  adapter is verified. Registration form and API implement both doors;
+  verified end to end with a test registration reaching live-generic tier.
+- 20 tests passing.

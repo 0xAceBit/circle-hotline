@@ -215,17 +215,20 @@
   <section id="register">
     <div class="sec-head">
       <p class="eyebrow">Open registry</p>
-      <h2>Put your circle on the hotline</h2>
-      <p>Registering is implementing the interface: chain, contract, adapter. The registry verifies your contract exists on the claimed chain before anything is spoken as live, then persists your circle. A contract that cannot be verified is stored as adapter-pending, and the response tells you exactly that.</p>
+      <h2>Bring your pool or circle to the hotline</h2>
+      <p>Two doors in. A savings pool that answers ERC-4626 goes live immediately through the generic adapter, size read from chain on every call. A savings circle registers with its contract verified on chain and joins as adapter-pending until its protocol adapter is verified, because circles have no common standard and we will not pretend otherwise. Either way, your savers get a phone number that answers with live numbers.</p>
     </div>
     <div class="card">
       <form class="register" id="register-form">
-        <div><label for="r-name">Circle name</label><input id="r-name" required placeholder="e.g. Kano Ajo Circle"></div>
-        <div><label for="r-protocol">Protocol</label><input id="r-protocol" required placeholder="e.g. Torntine"></div>
-        <div><label for="r-chain">Chain</label><input id="r-chain" required placeholder="e.g. BNB Chain"></div>
+        <div><label for="r-name">Pool or circle name</label><input id="r-name" required placeholder="e.g. Kano Ajo Circle"></div>
+        <div><label for="r-protocol">Protocol or app</label><input id="r-protocol" required placeholder="e.g. Torntine"></div>
+        <div><label for="r-kind">What are you adding?</label>
+          <select id="r-kind"><option value="savings-pool">Savings pool (ERC-4626, live immediately)</option><option value="circle">Savings circle (adapter verified next)</option></select></div>
+        <div><label for="r-chain">Chain</label>
+          <select id="r-chain"><option value="Base|8453">Base</option><option value="BNB Chain|56">BNB Chain</option><option value="Celo|42220">Celo</option><option value="Base Sepolia|84532">Base Sepolia (testnet)</option></select></div>
         <div><label for="r-contract">Contract address</label><input id="r-contract" placeholder="0x…"></div>
-        <div><label for="r-status">Status</label>
-          <select id="r-status"><option value="preview">preview</option><option value="adapter-pending">adapter-pending</option><option value="live">live</option></select></div>
+        <div><label for="r-status">Listing</label>
+          <select id="r-status"><option value="adapter-pending">Verify my contract</option><option value="preview">Preview only</option></select></div>
         <div style="display:flex;align-items:flex-end"><button class="btn primary" type="submit" style="width:100%">Verify and register</button></div>
         <p id="register-result" aria-live="polite"></p>
       </form>
@@ -322,8 +325,10 @@ fetch("/api/calls").then(r=>r.json()).then(({calls})=>{
 $("#register-form").addEventListener("submit", async e => {
   e.preventDefault();
   const slug = $("#r-name").value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const [chain, chainId] = $("#r-chain").value.split("|");
   const body = { id: slug || "my-circle", name: $("#r-name").value, protocol: $("#r-protocol").value,
-    chain: $("#r-chain").value, contract: $("#r-contract").value || null, status: $("#r-status").value,
+    kind: $("#r-kind").value, chain, chainId: Number(chainId),
+    contract: $("#r-contract").value || null, status: $("#r-status").value,
     members:null, potUsd:null, volumeUsd:null, joins7d:null };
   const res = await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
   const data = await res.json();

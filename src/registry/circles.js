@@ -25,6 +25,9 @@ export function validateCircle(circle) {
   if (!["live", "adapter-pending", "preview"].includes(circle.status)) {
     errors.push("status must be live, adapter-pending or preview");
   }
+  if (circle.kind !== undefined && !["circle", "savings-pool"].includes(circle.kind)) {
+    errors.push("kind must be circle or savings-pool");
+  }
   if (circle.contract && !/^0x[0-9a-fA-F]{40}$/.test(circle.contract)) {
     errors.push("contract must be a 20-byte hex address");
   }
@@ -104,6 +107,29 @@ export const seedCircles = [
     roundFillHours: null,
     url: "https://app.morpho.org",
     sourceNote: "Active-pool anchor, verified 14 Dec 2026: Morpho ERC-4626 savings vault on Base mainnet, totalAssets and recent deposit activity read live at request time. A savings pool, not a rotating circle.",
+  },
+  {
+    id: "morpho-gauntlet-usdc-prime-base",
+    name: "Gauntlet USDC Prime Pool",
+    protocol: "Morpho",
+    chain: "Base",
+    chainId: 8453,
+    contract: "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
+    status: "live",
+    kind: "savings-pool",
+    members: null,
+    contribution: null,
+    roundLengthDays: null,
+    currentRound: null,
+    potUsd: null,
+    nextRecipient: null,
+    nextDrawAt: null,
+    volumeUsd: null,
+    joins7d: null,
+    contributionsThisRound: null,
+    roundFillHours: null,
+    url: "https://app.morpho.org",
+    sourceNote: "Second active contract, verified 14 Dec 2026: Gauntlet-curated Morpho ERC-4626 vault on Base mainnet, about $297.9M and 4.33% net APY with no performance fee at verification. Read live at request time; a savings pool, not a rotating circle.",
   },
   // Preview entries: they exist so the trending engine, the comparison tool
   // and the call flow can be heard end to end before more adapters land.

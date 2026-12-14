@@ -8,6 +8,7 @@ import { RegistryStore } from "./registry/store.js";
 import { rankTrending, explainRanking, TRENDING_WEIGHTS } from "./registry/trending.js";
 import { enrichAll } from "./adapters/index.js";
 import { verifyContract } from "./adapters/generic.js";
+import { probeErc4626 } from "./adapters/erc4626.js";
 import { createTools, answerDeterministic, answerWithClaude } from "./agent/brain.js";
 import { conversationRelayTwiml } from "./voice/twiml.js";
 import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
@@ -144,19 +145,37 @@ const server = createServer(async (req, res) => {
       const verification = circle.contract
         ? await verifyContract(circle.chainId, circle.contract)
         : { verified: false, reason: "No contract address supplied." };
+      // Verification tiers, the open-door proposition:
+      //  - savings pool answering ERC-4626: live immediately through the
+      //    generic adapter, no bespoke code needed.
+      //  - circle with a verified contract: adapter-pending until its
+      //    protocol adapter is written and verified.
+      //  - unverifiable: stored as adapter-pending, never spoken as live.
+      const kind = circle.kind ?? "circle";
+      const probe = kind === "savings-pool" && verification.verified
+        ? await probeErc4626(circle.chainId, circle.contract)
+        : null;
+      const tier = probe?.isErc4626
+        ? "live-generic-erc4626"
+        : verification.verified
+          ? "verified-contract-adapter-pending"
+          : "unverified";
       const stored = {
         ...circle,
-        status: circle.status === "live" && !verification.verified ? "adapter-pending" : circle.status,
-        verification,
+        kind,
+        status: tier === "live-generic-erc4626" ? "live" : circle.status === "preview" ? "preview" : "adapter-pending",
+        verification: { ...verification, tier, erc4626: probe },
       };
       await store.register(stored);
       return sendJson(res, 201, {
         accepted: true,
         persisted: true,
-        verification,
-        note: stored.status !== circle.status
-          ? "Stored as adapter-pending because the contract could not be verified on chain."
-          : "Registered. It now appears in the registry and trending.",
+        verification: stored.verification,
+        note: tier === "live-generic-erc4626"
+          ? "Live now. Your pool answers ERC-4626, so the hotline reads its size live through the generic adapter."
+          : tier === "verified-contract-adapter-pending"
+            ? "Contract verified on chain and stored as adapter-pending. It joins the registry now; live reads start when its protocol adapter is verified."
+            : "Stored as adapter-pending because the contract could not be verified on chain.",
         circle: stored,
       });
     }
