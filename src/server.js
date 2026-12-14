@@ -3,25 +3,31 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { WebSocketServer } from "ws";
-import { Registry, validateCircle } from "./registry/circles.js";
+import { validateCircle } from "./registry/circles.js";
+import { RegistryStore } from "./registry/store.js";
 import { rankTrending, explainRanking, TRENDING_WEIGHTS } from "./registry/trending.js";
-import { enrichAll } from "./adapters/torntine.js";
+import { enrichAll } from "./adapters/index.js";
+import { verifyContract } from "./adapters/generic.js";
 import { createTools, answerDeterministic, answerWithClaude } from "./agent/brain.js";
 import { conversationRelayTwiml } from "./voice/twiml.js";
+import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
+import { CallLog } from "./voice/call-log.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const registry = new Registry();
+const store = new RegistryStore();
+const registry = await store.load();
 const tools = createTools(registry, enrichAll);
+const callLog = new CallLog();
 const PORT = Number(process.env.PORT ?? 3000);
 
 /* Tiny per-IP rate limit: enough for a public demo, no dependency needed. */
 const hits = new Map();
-function rateLimited(ip) {
+function rateLimited(ip, limit = 120) {
   const now = Date.now();
   const windowHits = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   windowHits.push(now);
   hits.set(ip, windowHits);
-  return windowHits.length > 120;
+  return windowHits.length > limit;
 }
 
 function sendJson(res, status, body) {
@@ -29,7 +35,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body, null, 2));
 }
 
-async function readJson(req) {
+async function readBody(req) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -37,7 +43,12 @@ async function readJson(req) {
     if (size > 64_000) throw new Error("Body too large");
     chunks.push(chunk);
   }
-  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readJson(req) {
+  const text = await readBody(req);
+  return text ? JSON.parse(text) : {};
 }
 
 async function answer(history, text) {
@@ -51,10 +62,23 @@ async function answer(history, text) {
   return { reply: await answerDeterministic(tools, registry, text), engine: "deterministic" };
 }
 
+function configStatus() {
+  return {
+    claudeEngine: Boolean(process.env.ANTHROPIC_API_KEY),
+    twilioCredentials: Boolean(
+      process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER,
+    ),
+    twilioSignatureValidation: process.env.VALIDATE_TWILIO_SIGNATURE === "true",
+    judgeTrigger: Boolean(process.env.JUDGE_TRIGGER_TOKEN),
+    publicHost: process.env.PUBLIC_HOST ?? null,
+  };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
   res.setHeader("x-content-type-options", "nosniff");
   res.setHeader("referrer-policy", "no-referrer");
+  res.setHeader("x-frame-options", "DENY");
   if (rateLimited(req.socket.remoteAddress ?? "unknown")) {
     return sendJson(res, 429, { error: "Too many requests. Slow down a little." });
   }
@@ -71,6 +95,19 @@ const server = createServer(async (req, res) => {
         circles: registry.list().length,
         engine: process.env.ANTHROPIC_API_KEY ? "claude+deterministic-fallback" : "deterministic",
         time: new Date().toISOString(),
+      });
+    }
+    if (url.pathname === "/api/ready") {
+      const config = configStatus();
+      return sendJson(res, 200, {
+        ready: true,
+        circles: registry.list().map((c) => ({ id: c.id, status: c.status, chain: c.chain })),
+        config,
+        missingForLiveCall: [
+          ...(config.twilioCredentials ? [] : ["Twilio account SID, auth token and phone number"]),
+          ...(config.publicHost ? [] : ["PUBLIC_HOST set to the deployed hostname"]),
+          ...(config.claudeEngine ? [] : ["ANTHROPIC_API_KEY (optional, deterministic engine answers without it)"]),
+        ],
       });
     }
     if (url.pathname === "/api/circles") {
@@ -100,18 +137,58 @@ const server = createServer(async (req, res) => {
       const circle = await readJson(req);
       const errors = validateCircle(circle);
       if (errors.length) return sendJson(res, 400, { errors });
-      // Preview-only in this checkpoint: registration is validated and echoed,
-      // not persisted, until adapter verification exists. Saying so plainly
-      // beats pretending a write happened.
-      return sendJson(res, 202, {
-        accepted: false,
-        validated: true,
-        note: "Shape is valid. Persistence opens once adapter verification ships; nothing was stored.",
-        circle,
+      if (registry.get(circle.id)) return sendJson(res, 409, { error: `Circle ${circle.id} is already registered.` });
+      // Adapter verification step one: prove the contract exists on chain.
+      // A circle claiming "live" that cannot prove it is stored as
+      // adapter-pending instead, and the response says so.
+      const verification = circle.contract
+        ? await verifyContract(circle.chainId, circle.contract)
+        : { verified: false, reason: "No contract address supplied." };
+      const stored = {
+        ...circle,
+        status: circle.status === "live" && !verification.verified ? "adapter-pending" : circle.status,
+        verification,
+      };
+      await store.register(stored);
+      return sendJson(res, 201, {
+        accepted: true,
+        persisted: true,
+        verification,
+        note: stored.status !== circle.status
+          ? "Stored as adapter-pending because the contract could not be verified on chain."
+          : "Registered. It now appears in the registry and trending.",
+        circle: stored,
       });
+    }
+    if (url.pathname === "/api/calls") {
+      return sendJson(res, 200, { calls: callLog.list() });
+    }
+    if (url.pathname === "/api/call-me" && req.method === "POST") {
+      // Judge trigger, token-gated and tightly rate-limited: outbound calls
+      // cost money, so this endpoint must never be an open dialer.
+      if (!process.env.JUDGE_TRIGGER_TOKEN) {
+        return sendJson(res, 503, { error: "Judge trigger is not enabled on this host." });
+      }
+      if (req.headers["x-judge-token"] !== process.env.JUDGE_TRIGGER_TOKEN) {
+        return sendJson(res, 401, { error: "Missing or wrong judge token." });
+      }
+      if (rateLimited(`call-me:${req.socket.remoteAddress}`, 3)) {
+        return sendJson(res, 429, { error: "Too many call requests. Wait a minute." });
+      }
+      const { to } = await readJson(req);
+      const host = process.env.PUBLIC_HOST ?? req.headers.host;
+      const result = await placeJudgeCall({ to, twimlUrl: `https://${host}/twiml` });
+      return sendJson(res, result.ok ? 200 : 400, result);
     }
     if (url.pathname === "/twiml" && (req.method === "GET" || req.method === "POST")) {
       const host = process.env.PUBLIC_HOST ?? req.headers.host;
+      if (req.method === "POST" && process.env.VALIDATE_TWILIO_SIGNATURE === "true") {
+        const params = Object.fromEntries(new URLSearchParams(await readBody(req)));
+        const fullUrl = `https://${host}/twiml`;
+        if (!isValidTwilioRequest(process.env.TWILIO_AUTH_TOKEN, fullUrl, params, req.headers["x-twilio-signature"])) {
+          return sendJson(res, 403, { error: "Invalid Twilio signature." });
+        }
+      }
       res.writeHead(200, { "content-type": "text/xml; charset=utf-8" });
       return res.end(conversationRelayTwiml(host));
     }
@@ -133,21 +210,29 @@ const server = createServer(async (req, res) => {
 const wss = new WebSocketServer({ server, path: "/ws" });
 wss.on("connection", (socket) => {
   const history = [];
+  let call = null;
   socket.on("message", async (raw) => {
     let frame;
     try { frame = JSON.parse(raw.toString()); } catch { return; }
-    if (frame.type === "prompt" && frame.voicePrompt) {
-      const { reply } = await answer(history, frame.voicePrompt);
+    if (frame.type === "setup") {
+      call = callLog.start({ callSid: frame.callSid, from: frame.from, to: frame.to });
+    } else if (frame.type === "interrupt") {
+      callLog.interrupt(call);
+    } else if (frame.type === "prompt" && frame.voicePrompt) {
+      if (!call) call = callLog.start({});
+      const { reply, engine } = await answer(history, frame.voicePrompt);
       history.push({ role: "user", content: frame.voicePrompt }, { role: "assistant", content: reply });
+      callLog.turn(call, frame.voicePrompt, reply, engine);
       if (socket.readyState === socket.OPEN) {
         socket.send(JSON.stringify({ type: "text", token: reply, last: true }));
       }
     }
-    // setup / interrupt / dtmf / error frames need no reply.
   });
+  socket.on("close", () => callLog.end(call));
 });
 
 server.listen(PORT, () => {
   console.log(`Circle Hotline listening on http://localhost:${PORT}`);
   console.log(`TwiML webhook: POST /twiml   ConversationRelay socket: ws://localhost:${PORT}/ws`);
+  console.log(`Registry: ${registry.list().length} circles (${store.persisted.length} persisted)`);
 });

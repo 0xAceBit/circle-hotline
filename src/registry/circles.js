@@ -66,11 +66,11 @@ export const seedCircles = [
     protocol: "Starosca",
     chain: "Base Sepolia",
     chainId: 84532,
-    contract: null,
-    status: "adapter-pending",
-    members: null,
+    contract: "0x6d59ce9dfc9db97c8b4ebcf53807b606bb4ed370",
+    status: "live",
+    members: null, // filled by the Starosca adapter from live pool reads
     contribution: null,
-    roundLengthDays: null,
+    roundLengthDays: 30,
     currentRound: null,
     potUsd: null,
     nextRecipient: null,
@@ -79,8 +79,8 @@ export const seedCircles = [
     joins7d: null,
     contributionsThisRound: null,
     roundFillHours: null,
-    url: null,
-    sourceNote: "Second launch adapter. Contract addresses to be verified against the deployed, verified contracts before any number is spoken.",
+    url: "https://starosca.vercel.app",
+    sourceNote: "Live adapter, verified 14 Dec 2026: factory and pools read from Base Sepolia RPC at request time. Amounts are testnet USDC. Monthly drawing by Chainlink VRF.",
   },
   // Preview entries: they exist so the trending engine, the comparison tool
   // and the call flow can be heard end to end before more adapters land.

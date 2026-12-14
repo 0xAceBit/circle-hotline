@@ -31,9 +31,21 @@ Built for the **Twilio Voice AI Hackathon, Track 1: The Voice AI Agent**
 - **First live adapter: Torntine (BNB Chain mainnet).** Reads the Stack
   vault's USDC and USDT balances and confirms the circle factory contract,
   with block number and timestamp attached to every read.
-- **Second launch adapter: Starosca (Base Sepolia)**, registered as
-  `adapter-pending` until its deployed contracts are verified. No number is
-  spoken for it before then.
+- **Second live adapter: Starosca (Base Sepolia testnet).** Verified from
+  the Chainlink project page and the official frontend, then on chain: pool
+  clones are 45-byte EIP-1167 proxies, `factory()` and `usdc()` resolve from
+  a pool, the factory answers `getPoolCount()` and `allPools(uint256)`, and
+  pool `config()` decodes to figures matching the frontend exactly. The
+  adapter reads every pool's participants, month, status and testnet USDC
+  balance live, and the agent labels the amounts testnet out loud.
+- **Persistent registry with adapter verification**: registrations are
+  stored atomically and reloaded on boot; a circle claiming `live` whose
+  contract cannot be proven on the claimed chain is stored as
+  `adapter-pending` instead.
+- **Production voice hardening**: Twilio signature validation on the
+  webhook, a token-gated judge outbound-call trigger, a masked call-session
+  log, `/api/ready` readiness checklist, Docker and Render deployment pack
+  (`docs/DEPLOY.md`), demo script and Devpost draft in `docs/`.
 - **Trending, measured not assumed**: pot size, contributions this round,
   new joins in 7 days, round-fill speed and total volume, weighted and
   normalised, with a per-circle score breakdown so "why is this first?"
@@ -78,7 +90,10 @@ the public RPC defaults.
 | `GET /api/circles/:id` | One circle, live-enriched |
 | `GET /api/trending` | Ranking with weights, signals and explanation |
 | `POST /api/ask` | `{ text, history? }` → agent reply (same brain as voice) |
-| `POST /api/register` | Validates a circle against the interface (202, not persisted yet) |
+| `POST /api/register` | Verifies the contract on chain, persists the circle (201) |
+| `GET /api/ready` | Readiness checklist: what is still missing for a live call |
+| `GET /api/calls` | Recent call sessions, numbers masked |
+| `POST /api/call-me` | Token-gated judge trigger: outbound call into the agent |
 | `POST /twiml` | Twilio voice webhook → ConversationRelay |
 | `WS /ws` | ConversationRelay socket |
 
@@ -100,8 +115,7 @@ with their own wallet.
 
 ## Roadmap
 
-- Verify and wire the Starosca adapter (Base Sepolia) as the second live read.
-- Persist registrations behind adapter verification.
+- Deploy, wire the Twilio number, live call test with interruptions.
 - Next adapters, documented not faked: Solana (Poolver, BitTontine),
   Celo (ChamaVault, CeloSusu).
 - Demo video under 3 minutes: live call in the first 15 seconds, one

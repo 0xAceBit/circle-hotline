@@ -118,7 +118,12 @@ export function speakCircle(circle) {
   }
   if (circle.members) parts.push(`It has ${circle.members} members.`);
   if (circle.contribution) parts.push(`Each member puts in ${circle.contribution.amount} ${circle.contribution.token} per round.`);
-  if (circle.roundLengthDays) parts.push(`A round lasts ${circle.roundLengthDays} days, and it is on round ${circle.currentRound}.`);
+  if (circle.roundLengthDays && circle.currentRound) parts.push(`A round lasts ${circle.roundLengthDays} days, and it is on round ${circle.currentRound}.`);
+  else if (circle.roundLengthDays) parts.push(`A round lasts about ${circle.roundLengthDays} days.`);
+  if (circle.live?.poolCount) {
+    parts.push(`It runs ${circle.live.poolCount} pools on testnet, read live from its factory contract, so those are testnet dollars, not real ones.`);
+    if (circle.members === 0) parts.push("No one has joined its pools yet, which is exactly the kind of thing this hotline exists to surface honestly.");
+  }
   if (circle.nextRecipient) parts.push(`The next recipient is ${circle.nextRecipient}.`);
   if (circle.status === "adapter-pending") parts.push("Once its adapter is verified, I will read its live pot and next draw on this call.");
   parts.push("Want me to compare it with another circle, or explain how joining works?");

@@ -56,9 +56,10 @@ test("agent refuses money movement and never asks for secrets", async () => {
 
 test("unknown numbers are spoken as unknown, not invented", () => {
   const starosca = seedCircles.find((c) => c.id === "starosca-base-sepolia");
-  const spoken = speakCircle(starosca);
-  assert.match(spoken, /adapter still being verified/);
+  const spoken = speakCircle(starosca); // seed shape, before live enrichment
+  assert.match(spoken, /Starosca is on Base Sepolia, and it is live/);
   assert.doesNotMatch(spoken, /\$\d/);
+  assert.doesNotMatch(spoken, /null|undefined/);
 });
 
 test("TwiML hands the call to ConversationRelay over wss", () => {

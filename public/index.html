@@ -16,6 +16,9 @@
   }
   *{box-sizing:border-box;margin:0}
   html{scroll-behavior:smooth}
+  html,body{overflow-x:hidden;max-width:100%}
+  .hero>*,.bento>*,.circles>*,.steps>*{min-width:0}
+  p,h1,h2,h3{overflow-wrap:break-word}
   body{background:var(--ink);color:var(--cream);font-family:var(--sans);line-height:1.55;
     background-image:radial-gradient(900px 500px at 85% -5%,rgba(200,241,105,.10),transparent 60%),
                      radial-gradient(700px 500px at -10% 30%,rgba(95,212,196,.07),transparent 60%)}
@@ -171,7 +174,7 @@
     <div class="sec-head">
       <p class="eyebrow">The registry</p>
       <h2>Circles that answer the phone</h2>
-      <p>One small interface, one adapter per protocol. Torntine reads live from BNB Chain today. Starosca is the second launch adapter, pending contract verification. The rest are preview entries that let you hear the ranking before more adapters land.</p>
+      <p>One small interface, one adapter per protocol. Torntine reads live from BNB Chain mainnet and Starosca reads live from its Base Sepolia factory, pools and all. The rest are preview entries that let you hear the ranking before more adapters land.</p>
     </div>
     <div class="circles" id="circle-grid"><p>Loading circles…</p></div>
   </section>
@@ -188,7 +191,7 @@
         <div class="node"><b>Twilio number</b><span>ConversationRelay: speech, interruptions, turn-taking</span></div><span class="arrow">→</span>
         <div class="node"><b>Agent brain</b><span>Claude with four tools, deterministic fallback</span></div><span class="arrow">→</span>
         <div class="node"><b>Registry + adapters</b><span>one interface, one adapter per protocol</span></div><span class="arrow">→</span>
-        <div class="node"><b>Chains</b><span>BNB Chain live · Base Sepolia next</span></div>
+        <div class="node"><b>Chains</b><span>BNB Chain + Base Sepolia, both live</span></div>
       </div>
     </div>
     <div class="steps">
@@ -199,11 +202,20 @@
     </div>
   </section>
 
+  <section id="calls">
+    <div class="sec-head">
+      <p class="eyebrow">Call log</p>
+      <h2>Recent calls, numbers masked</h2>
+      <p>Every ConversationRelay session lands here with its turns and interruptions. Judges who cannot dial in can be called instead through the token-gated trigger, into the same agent.</p>
+    </div>
+    <div class="card"><div id="call-list"><p>No calls yet this session. The simulator above runs the same brain; a real dial-in will appear here.</p></div></div>
+  </section>
+
   <section id="register">
     <div class="sec-head">
       <p class="eyebrow">Open registry</p>
       <h2>Put your circle on the hotline</h2>
-      <p>Registering is implementing the interface: chain, contract, adapter. This form validates the shape today; persistence opens once adapter verification ships, and the response tells you exactly that.</p>
+      <p>Registering is implementing the interface: chain, contract, adapter. The registry verifies your contract exists on the claimed chain before anything is spoken as live, then persists your circle. A contract that cannot be verified is stored as adapter-pending, and the response tells you exactly that.</p>
     </div>
     <div class="card">
       <form class="register" id="register-form">
@@ -213,7 +225,7 @@
         <div><label for="r-contract">Contract address</label><input id="r-contract" placeholder="0x…"></div>
         <div><label for="r-status">Status</label>
           <select id="r-status"><option value="preview">preview</option><option value="adapter-pending">adapter-pending</option><option value="live">live</option></select></div>
-        <div style="display:flex;align-items:flex-end"><button class="btn primary" type="submit" style="width:100%">Validate registration</button></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn primary" type="submit" style="width:100%">Verify and register</button></div>
         <p id="register-result" aria-live="polite"></p>
       </form>
     </div>
@@ -296,6 +308,14 @@ async function load(){
   }
 }
 load();
+fetch("/api/calls").then(r=>r.json()).then(({calls})=>{
+  if(!calls?.length) return;
+  $("#call-list").innerHTML = calls.map(c=>`
+    <div class="rank-row"><div class="rank-n">◉</div>
+      <div><b>${esc(c.from)}</b> · ${c.turns.length} turns · ${c.interruptions} interruptions
+      <div style="color:var(--muted);font-size:13px">${esc(c.startedAt)}${c.turns[0] ? " · “" + esc(c.turns[0].question) + "”" : ""}</div></div>
+      <span class="badge">${c.endedAt ? "ended" : "live"}</span></div>`).join("");
+}).catch(()=>{});
 
 /* register */
 $("#register-form").addEventListener("submit", async e => {

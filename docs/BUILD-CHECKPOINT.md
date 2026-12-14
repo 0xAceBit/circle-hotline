@@ -47,3 +47,36 @@ pooling motif, original code, no copied assets.
    (interruptions, latency, number pronunciation).
 3. Push the public repo, record the under-3-minute demo, Devpost submission
    before 25 Jan 2027, 5:00 PM PT.
+
+## Phase 2, same evening (Wilfred: continue until about another 30% of the remaining tokens)
+
+Muse cannot meter token percentage exactly, so this phase was scoped as one
+substantial, bounded block and stopped at its end:
+
+- Starosca verified and wired as the second live adapter. Trail: Chainlink
+  project page (factory clones, VRF monthly drawing, Base Sepolia), official
+  frontend pool addresses, on-chain reads showing 45-byte EIP-1167 clones,
+  factory() and usdc() resolving from a pool, factory getPoolCount() = 4 and
+  allPools(uint256), pool config() matching frontend figures exactly
+  (5/5/5/11 target participants, 100 testnet USDC monthly, 500/500/500/1,100
+  collateral). Live read at Base Sepolia block 71,796,451: 4 pools,
+  0 participants, 0 testnet USDC pot. Spoken honestly, testnet labelled.
+- Registry persistence (atomic JSON store) plus generic EVM contract
+  verification: an unverifiable "live" registration is downgraded to
+  adapter-pending.
+- Deployment pack: Dockerfile, Render blueprint with disk, docs/DEPLOY.md,
+  /api/ready checklist, Twilio signature validation, token-gated judge
+  outbound-call trigger, masked call-session log at /api/calls and in the UI.
+- Demo script (under 3 minutes) and Devpost submission draft in docs/.
+- Mobile overflow found by screenshot and fixed; desktop and mobile shots
+  in docs/. Tests now 15, including a full server + voice-socket integration
+  test. Committed locally, still not deployed or pushed.
+
+## Next, after the 16 Dec refresh
+
+1. Wilfred's steps: Devpost registration, Twilio account, $25 promo code
+   before 23 Dec (reminder 19 Dec 09:00 WAT).
+2. Deploy (Render blueprint ready), set PUBLIC_HOST and keys, point the
+   Twilio number at /twiml, live call test with interruptions.
+3. Push the public GitHub repo, record the demo, submit before
+   25 Jan 2027, 5:00 PM PT. Keep the number live through judging.
