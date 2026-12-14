@@ -170,6 +170,26 @@ export async function answerDeterministic(tools, registry, text) {
   if (SAFETY.test(q)) {
     return "This hotline is read-only, so money never moves on a call, and I will never ask for a seed phrase, a private key or a password. I can read a circle's live state and explain the joining step, which you then do in the circle's own app.";
   }
+  if (/\b(add|register|list)\b.*\b(pool|circle|contract|app|vault)\b|\bbring my\b/.test(lower)) {
+    return "Two doors in. If you run a savings pool that answers ERC-4626, register it on the web front door and it goes live immediately through the generic adapter, size read from chain on every call. If you run a savings circle, register its contract and it joins verified but adapter-pending until your protocol adapter is checked, because circles have no common standard. Either way your savers get a number that answers with live numbers, and joining still happens in your own app.";
+  }
+  if (/\b(earn|yield|return|apy|best rate|highest rate|interest)\b/.test(lower)) {
+    const amount = Number(lower.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(?:usdc|dollars?|\$)?/)?.[1]) || 1000;
+    const pools = [];
+    for (const entry of registry.list().filter((c) => c.kind === "savings-pool")) {
+      const pool = await tools.getCircleStatus({ name: entry.name });
+      if (typeof pool.live?.netApy === "number") pools.push(pool);
+    }
+    if (!pools.length) return "I could not read a live yield rate just now, so I will not guess one. Ask me about a named pool and I will try its live read again.";
+    pools.sort((a, b) => b.live.netApy - a.live.netApy);
+    const named = registry.findByName(q);
+    const chosen = pools.find((p) => p.id === named?.id) ?? pools[0];
+    const yearly = amount * chosen.live.netApy;
+    const others = pools.filter((p) => p.id !== chosen.id)
+      .map((p) => `${p.name} pays about ${(p.live.netApy * 100).toFixed(2)} percent, roughly ${money(amount * p.live.netApy)} on the same amount`)
+      .join(". ");
+    return `${chosen.name} currently pays about ${(chosen.live.netApy * 100).toFixed(2)} percent net APY. On ${money(amount)} left for a year at that rate, that is roughly ${money(yearly)} earned, before any change in the rate, which is not guaranteed.${others ? ` For comparison, ${others}.` : ""} Depositing happens off the call, in the pool's own app.`;
+  }
   if (/\b(join|joining|sign up|become a member)\b/.test(lower)) {
     const circle = registry.findByName(q);
     const where = circle?.url ? ` For ${circle.name}, that step happens at ${circle.url}.` : "";

@@ -19,10 +19,16 @@ A caller dials one Twilio number and asks: what circles are hot right now,
 what is a circle's pot, whose turn is next, when does my turn come, how do
 two circles compare. Every number is read live from chain during the call:
 Torntine's vault balances on BNB Chain mainnet, Starosca's factory,
-pools, participants and testnet pot on Base Sepolia, and the active
-Steakhouse USDC savings pool on Morpho (Base mainnet, over $90 million,
-deposit activity read live), labelled honestly as a savings pool rather
-than a rotating circle. Trending is measured
+pools, participants and testnet pot on Base Sepolia, and two active
+Morpho savings pools on Base mainnet (Gauntlet USDC Prime, about $298
+million at 4.33% net APY with no performance fee; Steakhouse USDC, about
+$91 million at 3.23% net after a 25% fee), labelled honestly as savings
+pools rather than rotating circles. For pools the call also covers the
+borrower side: weighted borrower rate, utilisation, market liquidity,
+collateral concentration and a stated health verdict. Any ERC-4626 pool
+can register and go live immediately through a generic adapter; circles
+register contract-verified and join adapter-pending until their adapter
+is verified. Trending is measured
 (pot, contributions, joins, round-fill speed, volume) with a published
 weighting and a spoken explanation. Preview registry entries are labelled
 preview on every surface, including out loud. Unknown values are spoken as
@@ -49,7 +55,8 @@ nulls stay null, failed reads degrade to "I will not guess", and testnet
 amounts are labelled testnet in speech.
 
 ## Accomplishments
-Three live adapters on three chains, a measured trending ranking that explains
+Four live adapters on three chains, borrower and health reads, an open
+registry with verification tiers, a measured trending ranking that explains
 itself, barge-in handled by ConversationRelay, signature-validated webhooks,
 a token-gated judge call trigger, and a test suite covering the agent's
 safety refusal.

@@ -226,6 +226,10 @@ export class Registry {
     return (
       this.list().find((c) => c.name.toLowerCase() === q) ??
       this.list().find((c) => q.includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(q)) ??
+      this.list().find((c) => {
+        const first = c.name.toLowerCase().split(" ")[0];
+        return first.length > 3 && new RegExp(`\\b${first}\\b`).test(q);
+      }) ??
       this.list().find((c) => q.includes(c.protocol.toLowerCase())) ??
       null
     );

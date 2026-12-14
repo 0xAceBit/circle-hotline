@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -135,10 +136,17 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, await answer(Array.isArray(history) ? history.slice(-12) : [], text.slice(0, 1000)));
     }
     if (url.pathname === "/api/register" && req.method === "POST") {
+      if (rateLimited(`register:${req.socket.remoteAddress}`, 5)) {
+        return sendJson(res, 429, { error: "Too many registrations. Wait a minute." });
+      }
       const circle = await readJson(req);
       const errors = validateCircle(circle);
       if (errors.length) return sendJson(res, 400, { errors });
       if (registry.get(circle.id)) return sendJson(res, 409, { error: `Circle ${circle.id} is already registered.` });
+      if (circle.contract && registry.list().some((c) =>
+        c.chainId === circle.chainId && c.contract?.toLowerCase() === circle.contract.toLowerCase())) {
+        return sendJson(res, 409, { error: "That contract is already registered on this chain." });
+      }
       // Adapter verification step one: prove the contract exists on chain.
       // A circle claiming "live" that cannot prove it is stored as
       // adapter-pending instead, and the response says so.
@@ -188,7 +196,9 @@ const server = createServer(async (req, res) => {
       if (!process.env.JUDGE_TRIGGER_TOKEN) {
         return sendJson(res, 503, { error: "Judge trigger is not enabled on this host." });
       }
-      if (req.headers["x-judge-token"] !== process.env.JUDGE_TRIGGER_TOKEN) {
+      const supplied = Buffer.from(String(req.headers["x-judge-token"] ?? ""));
+      const expected = Buffer.from(process.env.JUDGE_TRIGGER_TOKEN);
+      if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
         return sendJson(res, 401, { error: "Missing or wrong judge token." });
       }
       if (rateLimited(`call-me:${req.socket.remoteAddress}`, 3)) {

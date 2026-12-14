@@ -12,10 +12,12 @@ showing the web front door beside it.
   the same numbers with block and timestamp. Say the line: "That number was
   read from the chain during this call. If the read fails, it says so. It
   never invents."
-- **0:50–1:25, real activity, second chain.** Caller: "Show me an active
-  pool with real activity." Agent reads the Steakhouse USDC pool on Base:
-  over $90 million held, deposits and withdrawals in the last half hour,
-  labelled a savings pool, not a circle. Then: "Tell me about Starosca." Agent
+- **0:50–1:25, real activity, rates competing.** Caller: "What would
+  5,000 USDC earn in the best pool?" Agent picks Gauntlet USDC Prime at
+  about 4.33% net, roughly $216 a year, against Steakhouse at 3.23% after
+  its 25% fee. Then: "Is Steakhouse healthy? What do borrowers pay?"
+  Agent: borrowers about 4.88%, utilisation about 89%, cbBTC concentration
+  flagged. Caption: "Borrowers, rates and health, read live."
   reads the Base Sepolia factory: pool count, participants, testnet pot,
   labelled testnet out loud. Caption: "Two protocols, two chains, one
   interface."

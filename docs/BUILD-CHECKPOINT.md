@@ -113,3 +113,24 @@ live measured entries ahead of preview entries, so the active pool leads
   adapter is verified. Registration form and API implement both doors;
   verified end to end with a test registration reaching live-generic tier.
 - 20 tests passing.
+
+## Milestone: judge-ready release candidate v0.2.0 (14 Dec late)
+
+Wilfred: build until the next milestone, 70% of tokens used. Milestone
+defined as judge-ready release candidate, local only:
+
+- Agent earnings and best-rate intent with amount parsing and comparison,
+  add-pool intent explaining both registry doors, distinctive first-name
+  matching fixed (Steakhouse/Gauntlet).
+- UI pool cards show net APY, utilisation, borrower rate, health verdict,
+  flags and curator fee; hero copy updated to pools plus circles.
+- Hardening: registration rate limit, duplicate contract guard,
+  timing-safe judge token comparison.
+- Demo rehearsal script (npm run rehearse) runs the nine demo questions
+  against live reads and writes docs/DEMO-REHEARSAL.md. Transcript checked:
+  Gauntlet leads trending, earnings maths correct, health spoken, safety
+  refusal intact.
+- Devpost and demo script updated to the three-part story. Version 0.2.0.
+- 23 tests passing. Screenshots refreshed. Still not deployed or pushed:
+  deployment, public repo and live call remain the post-refresh milestone,
+  gated on Wilfred's Twilio steps and explicit go-ahead.
