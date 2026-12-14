@@ -82,6 +82,29 @@ export const seedCircles = [
     url: "https://starosca.vercel.app",
     sourceNote: "Live adapter, verified 14 Dec 2026: factory and pools read from Base Sepolia RPC at request time. Amounts are testnet USDC. Monthly drawing by Chainlink VRF.",
   },
+  {
+    id: "morpho-steakhouse-usdc-base",
+    name: "Steakhouse USDC Pool",
+    protocol: "Morpho",
+    chain: "Base",
+    chainId: 8453,
+    contract: "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183",
+    status: "live",
+    kind: "savings-pool",
+    members: null,
+    contribution: null,
+    roundLengthDays: null,
+    currentRound: null,
+    potUsd: null, // filled by the Morpho adapter from totalAssets()
+    nextRecipient: null,
+    nextDrawAt: null,
+    volumeUsd: null,
+    joins7d: null,
+    contributionsThisRound: null,
+    roundFillHours: null,
+    url: "https://app.morpho.org",
+    sourceNote: "Active-pool anchor, verified 14 Dec 2026: Morpho ERC-4626 savings vault on Base mainnet, totalAssets and recent deposit activity read live at request time. A savings pool, not a rotating circle.",
+  },
   // Preview entries: they exist so the trending engine, the comparison tool
   // and the call flow can be heard end to end before more adapters land.
   // Every surface labels them "preview" and the agent says so out loud.

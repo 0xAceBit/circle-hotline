@@ -80,3 +80,18 @@ substantial, bounded block and stopped at its end:
    Twilio number at /twiml, live call test with interruptions.
 3. Push the public GitHub repo, record the demo, submit before
    25 Jan 2027, 5:00 PM PT. Keep the number live through judging.
+
+## Active-pool anchor, 14 Dec evening (Wilfred: "I need some real activity")
+
+Checked alternatives first: Poolver's site shows 0 active pools under a
+contradictory ticker, Plexa claims 50+ Stellar mainnet users with no
+contract address published, PoolTogether V5 prize pools shut down in
+November 2026. Chosen and verified on chain: Steakhouse USDC, a Morpho
+ERC-4626 savings vault on Base mainnet
+(0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183). totalAssets read live at
+Base block 70,455,015 was $90,944,622.18, share price about 1.1109 USDC,
+40 events in the preceding 1,000 blocks. The adapter reads totalAssets,
+share price and recent deposit/withdrawal activity at request time; the
+agent labels it a savings pool, not a rotating circle. Trending now ranks
+live measured entries ahead of preview entries, so the active pool leads
+"what is hot" honestly. 17 tests passing.

@@ -126,7 +126,7 @@
     <div>
       <p class="eyebrow">Twilio Voice AI · Track 1</p>
       <h1>Every savings circle. <em>One phone number.</em></h1>
-      <p class="lede">Ajo, susu, chama, tontine: a trillion-dollar informal system, now scattered across a dozen chains with no front door. <b>The hotline is the front door.</b> Dial in, ask what is hot, hear a circle's live pot and next draw, read straight from the chain. No app. No wallet. No seed phrase, ever.</p>
+      <p class="lede">Ajo, susu, chama, tontine: a trillion-dollar informal system, now scattered across a dozen chains with no front door. <b>The hotline is the front door.</b> Dial in, ask what is hot, hear a circle's live pot and next draw, or hear the active Steakhouse USDC savings pool on Base, over $90 million moving in real time. No app. No wallet. No seed phrase, ever.</p>
       <div class="cta-row">
         <a class="btn primary" href="#call">Try the call, right here</a>
         <a class="btn" href="#how">How the adapters work</a>
@@ -146,6 +146,7 @@
       </form>
       <div class="chips">
         <button class="chip" data-q="What circles are hot right now?">What is hot?</button>
+        <button class="chip" data-q="Show me an active pool with real activity">Active pool, real activity</button>
         <button class="chip" data-q="Tell me about Torntine">Tell me about Torntine</button>
         <button class="chip" data-q="Compare Torntine and Lagos Ajo Circle">Compare two circles</button>
         <button class="chip" data-q="When is my turn in the Accra Susu Circle? I am position 7">When is my turn?</button>
@@ -173,8 +174,8 @@
   <section id="circles">
     <div class="sec-head">
       <p class="eyebrow">The registry</p>
-      <h2>Circles that answer the phone</h2>
-      <p>One small interface, one adapter per protocol. Torntine reads live from BNB Chain mainnet and Starosca reads live from its Base Sepolia factory, pools and all. The rest are preview entries that let you hear the ranking before more adapters land.</p>
+      <h2>Pools and circles that answer the phone</h2>
+      <p>One small interface, one adapter per protocol. The Steakhouse USDC pool on Base is the active anchor, tens of millions in real deposits moving daily. Torntine reads live from BNB Chain mainnet and Starosca from its Base Sepolia factory. Preview entries are labelled and let you hear the ranking before more circle adapters land.</p>
     </div>
     <div class="circles" id="circle-grid"><p>Loading circles…</p></div>
   </section>
@@ -292,7 +293,7 @@ async function load(){
       </div>`).join("");
     $("#circle-grid").innerHTML = circles.circles.map(c=>`
       <article class="card circle-card">
-        <div class="top"><div><p class="chain">${esc(c.chain)}</p><h3>${esc(c.name)}</h3></div>
+        <div class="top"><div><p class="chain">${esc(c.chain)}${c.kind === "savings-pool" ? " · active savings pool" : ""}</p><h3>${esc(c.name)}</h3></div>
         <span class="badge ${esc(c.status)}">${esc(c.status)}</span></div>
         <div class="facts">
           <div class="fact"><b>${money(c.potUsd)}</b><span>Pot</span></div>
@@ -300,7 +301,7 @@ async function load(){
           <div class="fact"><b>${c.contribution ? `${c.contribution.amount} ${esc(c.contribution.token)}` : "—"}</b><span>Per round</span></div>
           <div class="fact"><b>${c.roundLengthDays ? c.roundLengthDays + " days" : "—"}</b><span>Round length</span></div>
         </div>
-        <p class="note">${esc(c.sourceNote ?? "")}${c.live?.block ? `<br>Read at BNB Chain block ${c.live.block.toLocaleString()} · ${esc(c.live.readAt)}` : ""}${c.live?.error ? `<br>Live read failed: ${esc(c.live.error)}` : ""}</p>
+        <p class="note">${esc(c.sourceNote ?? "")}${c.live?.activity ? `<br>Last ${c.live.activity.windowBlocks} blocks: ${c.live.activity.events} events, ${c.live.activity.deposits} deposits, ${c.live.activity.withdrawals} withdrawals.` : ""}${c.live?.sharePriceUsdc ? `<br>Share price ${c.live.sharePriceUsdc.toFixed(4)} USDC.` : ""}${c.live?.block ? `<br>Read at ${esc(c.chain)} block ${c.live.block.toLocaleString()} · ${esc(c.live.readAt)}` : ""}${c.live?.error ? `<br>Live read failed: ${esc(c.live.error)}` : ""}</p>
       </article>`).join("");
   }catch{
     $("#health-pill").textContent = "Registry unreachable";

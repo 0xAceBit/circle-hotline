@@ -22,7 +22,9 @@ test("registry rejects duplicates and bad shapes", () => {
 test("trending ranks by measured signals and explains itself", () => {
   const ranked = rankTrending(seedCircles);
   assert.equal(ranked.length, seedCircles.length);
-  for (let i = 1; i < ranked.length; i++) assert.ok(ranked[i - 1].score >= ranked[i].score);
+  // Live measured entries rank ahead of preview entries, whatever the score.
+  const firstPreview = ranked.findIndex((r) => r.circle.status === "preview");
+  assert.ok(ranked.slice(firstPreview).every((r) => r.circle.status === "preview"));
   assert.match(explainRanking(ranked), /ranks first/);
   // A circle with no known signals must never outrank one with real activity.
   const starosca = ranked.find((r) => r.circle.id === "starosca-base-sepolia");
@@ -39,7 +41,7 @@ test("balanceOf encoding is exact", () => {
 test("agent answers trending, status, comparison and turn questions", async () => {
   const registry = new Registry();
   const tools = createTools(registry, noEnrich);
-  assert.match(await answerDeterministic(tools, registry, "What circles are hot right now?"), /preview entry/);
+  assert.match(await answerDeterministic(tools, registry, "What circles are hot right now?"), /Live measured entries rank ahead of preview entries/);
   assert.match(await answerDeterministic(tools, registry, "Tell me about Torntine"), /Torntine is on BNB Chain/);
   assert.match(await answerDeterministic(tools, registry, "Compare Torntine and Lagos Ajo Circle"), /trending score/);
   const turn = await answerDeterministic(tools, registry, "When is my turn in the Accra Susu Circle? I am position 7");

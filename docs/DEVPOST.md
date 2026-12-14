@@ -18,8 +18,11 @@ front door should be a voice agent.
 A caller dials one Twilio number and asks: what circles are hot right now,
 what is a circle's pot, whose turn is next, when does my turn come, how do
 two circles compare. Every number is read live from chain during the call:
-Torntine's vault balances on BNB Chain mainnet, and Starosca's factory,
-pools, participants and testnet pot on Base Sepolia. Trending is measured
+Torntine's vault balances on BNB Chain mainnet, Starosca's factory,
+pools, participants and testnet pot on Base Sepolia, and the active
+Steakhouse USDC savings pool on Morpho (Base mainnet, over $90 million,
+deposit activity read live), labelled honestly as a savings pool rather
+than a rotating circle. Trending is measured
 (pot, contributions, joins, round-fill speed, volume) with a published
 weighting and a spoken explanation. Preview registry entries are labelled
 preview on every surface, including out loud. Unknown values are spoken as
@@ -46,7 +49,7 @@ nulls stay null, failed reads degrade to "I will not guess", and testnet
 amounts are labelled testnet in speech.
 
 ## Accomplishments
-Two live adapters on two chains, a measured trending ranking that explains
+Three live adapters on three chains, a measured trending ranking that explains
 itself, barge-in handled by ConversationRelay, signature-validated webhooks,
 a token-gated judge call trigger, and a test suite covering the agent's
 safety refusal.

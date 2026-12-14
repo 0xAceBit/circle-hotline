@@ -17,6 +17,16 @@ function normalise(value, max) {
   return Math.min(1, value / max);
 }
 
+/**
+ * Money signals use a log scale: a $90M live pool and a $3,780 preview
+ * circle should not flatten every other signal to zero, but size must
+ * still count. log10 keeps both truths.
+ */
+function normaliseLog(value, max) {
+  if (value === null || value === undefined || !max) return 0;
+  return Math.min(1, Math.log10(1 + value) / Math.log10(1 + max));
+}
+
 export function rankTrending(circles) {
   const max = {
     potUsd: Math.max(0, ...circles.map((c) => c.potUsd ?? 0)),
@@ -29,12 +39,12 @@ export function rankTrending(circles) {
   return circles
     .map((circle) => {
       const signals = {
-        potUsd: normalise(circle.potUsd, max.potUsd),
+        potUsd: normaliseLog(circle.potUsd, max.potUsd),
         contributionsThisRound: normalise(circle.contributionsThisRound, max.contributionsThisRound),
         joins7d: normalise(circle.joins7d, max.joins7d),
         roundSpeed:
           circle.roundFillHours && Number.isFinite(fastest) ? fastest / circle.roundFillHours : 0,
-        volumeUsd: normalise(circle.volumeUsd, max.volumeUsd),
+        volumeUsd: normaliseLog(circle.volumeUsd, max.volumeUsd),
       };
       const score = Object.entries(TRENDING_WEIGHTS).reduce(
         (sum, [key, weight]) => sum + signals[key] * weight,
@@ -42,7 +52,12 @@ export function rankTrending(circles) {
       );
       return { circle, score: Math.round(score * 1000) / 1000, signals };
     })
-    .sort((a, b) => b.score - a.score);
+    // Live, measured entries always rank ahead of preview entries: preview
+    // figures are illustrative and must never outrank real chain activity.
+    .sort((a, b) => {
+      const liveDelta = (b.circle.status === "live") - (a.circle.status === "live");
+      return liveDelta !== 0 ? liveDelta : b.score - a.score;
+    });
 }
 
 export function explainRanking(ranked) {
@@ -59,5 +74,5 @@ export function explainRanking(ranked) {
   const tail = rest.length
     ? ` It leads ${rest.map((r) => r.circle.name).join(", ")}.`
     : "";
-  return `${first.circle.name} ranks first, driven by ${labels[strongest[0]]}.${tail}`;
+  return `${first.circle.name} ranks first, driven by ${labels[strongest[0]]}. Live measured entries rank ahead of preview entries.${tail}`;
 }

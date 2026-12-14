@@ -31,7 +31,15 @@ Built for the **Twilio Voice AI Hackathon, Track 1: The Voice AI Agent**
 - **First live adapter: Torntine (BNB Chain mainnet).** Reads the Stack
   vault's USDC and USDT balances and confirms the circle factory contract,
   with block number and timestamp attached to every read.
-- **Second live adapter: Starosca (Base Sepolia testnet).** Verified from
+- **Active-pool anchor: Steakhouse USDC on Morpho (Base mainnet).** The
+  rotating-savings field is real but tiny, so the hotline also reads a
+  genuinely active savings pool: the Morpho ERC-4626 vault
+  `0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183`, verified 14 Dec 2026 at
+  $90,944,622 totalAssets with 40 events in the preceding 1,000 blocks.
+  The adapter reads totalAssets, share price and recent deposit/withdrawal
+  activity live, and the agent labels it a savings pool, not a circle.
+  Live measured entries always rank ahead of preview entries.
+- **Second live circle adapter: Starosca (Base Sepolia testnet).** Verified from
   the Chainlink project page and the official frontend, then on chain: pool
   clones are 45-byte EIP-1167 proxies, `factory()` and `usdc()` resolve from
   a pool, the factory answers `getPoolCount()` and `allPools(uint256)`, and

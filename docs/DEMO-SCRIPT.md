@@ -12,7 +12,10 @@ showing the web front door beside it.
   the same numbers with block and timestamp. Say the line: "That number was
   read from the chain during this call. If the read fails, it says so. It
   never invents."
-- **0:50–1:25, second chain.** Caller: "Tell me about Starosca." Agent
+- **0:50–1:25, real activity, second chain.** Caller: "Show me an active
+  pool with real activity." Agent reads the Steakhouse USDC pool on Base:
+  over $90 million held, deposits and withdrawals in the last half hour,
+  labelled a savings pool, not a circle. Then: "Tell me about Starosca." Agent
   reads the Base Sepolia factory: pool count, participants, testnet pot,
   labelled testnet out loud. Caption: "Two protocols, two chains, one
   interface."

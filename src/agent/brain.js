@@ -49,7 +49,7 @@ export function createTools(registry, enrichAll) {
       return {
         explanation: explainRanking(ranked),
         circles: ranked.slice(0, limit).map(({ circle, score, signals }) => ({
-          name: circle.name, chain: circle.chain, status: circle.status,
+          name: circle.name, chain: circle.chain, status: circle.status, kind: circle.kind ?? "circle",
           potUsd: circle.potUsd, members: circle.members, score, signals,
         })),
       };
@@ -108,6 +108,18 @@ function statusWord(circle) {
 
 export function speakCircle(circle) {
   if (circle.error) return circle.error;
+  if (circle.kind === "savings-pool") {
+    const parts = [`${circle.name} is an active savings pool on ${circle.chain} mainnet, run through ${circle.protocol}. It is not a rotating circle; it is the live pool this hotline anchors on so you can hear real activity.`];
+    if (circle.live?.error) parts.push("The live chain read just failed, so I will not guess its size.");
+    else if (circle.potUsd) {
+      parts.push(`Right now it holds ${money(circle.potUsd)} in USDC, read live from the vault contract.`);
+      if (circle.live?.sharePriceUsdc) parts.push(`One share is worth about ${circle.live.sharePriceUsdc.toFixed(4)} USDC.`);
+      const a = circle.live?.activity;
+      if (a) parts.push(`In the last ${a.windowBlocks} blocks, roughly the last half hour, it saw ${a.events} event${a.events === 1 ? "" : "s"} including ${a.deposits} deposit${a.deposits === 1 ? "" : "s"} and ${a.withdrawals} withdrawal${a.withdrawals === 1 ? "" : "s"}. That is real money moving while we talk.`);
+    }
+    parts.push("Want me to compare it with a savings circle, or explain how depositing works off the call?");
+    return parts.join(" ");
+  }
   const parts = [`${circle.name} is on ${circle.chain}, and it is ${statusWord(circle)}.`];
   if (circle.live?.error) parts.push("The live chain read just failed, so I will not guess its pot.");
   else if (circle.potUsd !== null && circle.potUsd !== undefined) {
@@ -165,10 +177,14 @@ export async function answerDeterministic(tools, registry, text) {
     }
     return `In ${result.circle}, position ${result.position} is about ${result.roundsAway} rounds away, roughly ${result.approxDaysAway} days. ${result.note}`;
   }
+  if (/\b(active|real activity|actually.*(users|people|moving)|biggest pool|active pool|active market)\b/.test(lower)) {
+    const pool = registry.list().find((c) => c.kind === "savings-pool");
+    if (pool) return speakCircle(await tools.getCircleStatus({ name: pool.name }));
+  }
   if (/\b(hot|trending|rising|popular|best|top)\b/.test(lower)) {
     const result = await tools.listTrendingCircles({ limit: 3 });
     const lines = result.circles.map((c, i) =>
-      `${i + 1}. ${c.name} on ${c.chain}${c.status === "preview" ? " (preview entry)" : ""}, pot ${money(c.potUsd) ?? "not read yet"}, score ${c.score}.`);
+      `${i + 1}. ${c.name} on ${c.chain}${c.status === "preview" ? " (preview entry)" : c.kind === "savings-pool" ? " (live savings pool)" : ""}, pot ${money(c.potUsd) ?? "not read yet"}, score ${c.score}.`);
     return `Here is what is moving. ${lines.join(" ")} ${result.explanation} Which one do you want to hear about?`;
   }
   const named = registry.findByName(q);
