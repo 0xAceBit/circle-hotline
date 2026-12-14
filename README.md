@@ -1,0 +1,112 @@
+# Circle Hotline
+
+**One phone number for every rotating savings circle on every chain.**
+
+Ajo, susu, chama, tontine: rotating savings circles are a trillion-dollar
+informal system with a billion participants, and on chain they are fragmented
+across a dozen small protocols with no front door. The Circle Hotline is the
+front door. A saver dials one number and talks to a voice agent that knows
+what is hot right now, what a circle's pot is, whose turn is next, and when
+their own turn comes. Every number is read live from the chain at request
+time. The call is read-only: money never moves by voice, and the agent never
+asks for a seed phrase, a private key or a wallet connection.
+
+Built for the **Twilio Voice AI Hackathon, Track 1: The Voice AI Agent**
+(submissions close 25 Jan 2027).
+
+## What is built
+
+- **Voice pipe**: Twilio ConversationRelay over WebSocket (`/twiml`, `/ws`).
+  Twilio handles speech recognition, text to speech, interruptions and
+  turn-taking; this server only exchanges text.
+- **Agent brain with four tools**: `listTrendingCircles`, `getCircleStatus`,
+  `getMyTurn`, `compareCircles`. Claude drives them when
+  `ANTHROPIC_API_KEY` is set; a deterministic engine with the same tools
+  answers when it is not, so the whole flow demos with no keys and no spend,
+  and a model-API hiccup never kills a phone call.
+- **Registry + adapter architecture**: one small circle interface, one
+  adapter per protocol. Any circle plugs in by registering its chain,
+  contract and adapter. That is the platform story, instead of a false
+  claim of universal coverage.
+- **First live adapter: Torntine (BNB Chain mainnet).** Reads the Stack
+  vault's USDC and USDT balances and confirms the circle factory contract,
+  with block number and timestamp attached to every read.
+- **Second launch adapter: Starosca (Base Sepolia)**, registered as
+  `adapter-pending` until its deployed contracts are verified. No number is
+  spoken for it before then.
+- **Trending, measured not assumed**: pot size, contributions this round,
+  new joins in 7 days, round-fill speed and total volume, weighted and
+  normalised, with a per-circle score breakdown so "why is this first?"
+  always has an answer.
+- **A web front door** at `/`: live call simulator running the same brain
+  as the phone line, trending with receipts, the registry, the architecture,
+  and a registration form that validates the interface shape.
+- **Honesty rules enforced in code and tests**: preview registry entries are
+  labelled on every surface and spoken as preview; unknown values stay
+  `null` and are spoken as unknown; a failed live read degrades to "I will
+  not guess" instead of an invented pot.
+
+## Design direction
+
+The interface takes its cue from the strongest Framer marketplace templates
+for this category, checked 14 Dec 2026: LEDGR Money (dark, premium fintech,
+live dashboard hero, calm motion) for sophistication and BlockPool (fintech
++ Web3, pooling motif) for theme. The result is original code in that
+register: ink-green and cream editorial type, a lime signal colour, bento
+data cards, and the call itself as the hero. No template assets are copied.
+
+## Run it
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm test           # node:test suite, no keys needed
+```
+
+Optional environment (see `.env.example`): `ANTHROPIC_API_KEY` +
+`ANTHROPIC_MODEL` for the Claude engine, `PUBLIC_HOST` for the deployed
+hostname used in TwiML, `BSC_RPC_URL` / `BASE_SEPOLIA_RPC_URL` to override
+the public RPC defaults.
+
+## API
+
+| Route | What it does |
+|---|---|
+| `GET /` | Web front door with live call simulator |
+| `GET /api/health` | Service, circle count, active engine |
+| `GET /api/circles` | Registry, live-enriched |
+| `GET /api/circles/:id` | One circle, live-enriched |
+| `GET /api/trending` | Ranking with weights, signals and explanation |
+| `POST /api/ask` | `{ text, history? }` → agent reply (same brain as voice) |
+| `POST /api/register` | Validates a circle against the interface (202, not persisted yet) |
+| `POST /twiml` | Twilio voice webhook → ConversationRelay |
+| `WS /ws` | ConversationRelay socket |
+
+## Going live on a real number
+
+1. Deploy anywhere with HTTPS/WSS and set `PUBLIC_HOST`.
+2. Create a Twilio account, request the hackathon $25 promo code
+   (ConversationRelay is not available on trial), and buy a voice number.
+3. Point the number's voice webhook at `https://<host>/twiml`.
+4. Set `ANTHROPIC_API_KEY` for the Claude engine.
+5. Keep the number and server up through judging (4–16 Feb 2027).
+
+## Safety
+
+The chain layer can only call `eth_call`, `eth_getCode` and
+`eth_blockNumber`. There is no signing path anywhere in this codebase.
+Joining and paying always happen in the circle's own app, by the saver,
+with their own wallet.
+
+## Roadmap
+
+- Verify and wire the Starosca adapter (Base Sepolia) as the second live read.
+- Persist registrations behind adapter verification.
+- Next adapters, documented not faked: Solana (Poolver, BitTontine),
+  Celo (ChamaVault, CeloSusu).
+- Demo video under 3 minutes: live call in the first 15 seconds, one
+  interruption handled, two chains, then the pitch.
+
+## License
+
+MIT. Built by Oodo Malachi Victor (ACE), Lagos.

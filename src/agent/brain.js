@@ -1,0 +1,213 @@
+import { rankTrending, explainRanking } from "../registry/trending.js";
+
+/**
+ * The agent brain. Two engines, one tool surface:
+ *  - Claude, when ANTHROPIC_API_KEY is set, with the four tools below.
+ *  - A deterministic engine with the same tools, so the call flow, the web
+ *    simulator and the tests all work with no keys and no spend.
+ * Both are read-only. Money never moves by voice, and the agent never asks
+ * for a seed phrase, a private key or a wallet connection.
+ */
+export const SYSTEM_PROMPT = `You are the Circle Hotline agent: one phone number for every rotating savings circle on every chain.
+Rules you never break:
+- Every number you speak comes from a tool result in this conversation. If a tool returns null or an error, say that plainly. Never estimate, round into existence, or remember a number from training.
+- Preview registry entries are illustrative. Always call them preview entries, never live circles.
+- The call is read-only. You never move money, never ask for a seed phrase, private key, password or wallet connection. Joining and paying happen in the circle's own app, and you explain that step instead.
+- Speak for a phone call: short sentences, one idea at a time, numbers written the way they should be read aloud. Offer the next choice at the end of each answer.
+- If the caller interrupts or changes their mind, follow the new request without complaint.`;
+
+export const TOOLS = [
+  {
+    name: "listTrendingCircles",
+    description: "Rank registered savings circles by measured on-chain signals: pot size, contributions this round, new joins in 7 days, round-fill speed and total volume. Returns the ranking with a score breakdown per circle.",
+    input_schema: { type: "object", properties: { limit: { type: "number", description: "How many circles to return, default 3" } } },
+  },
+  {
+    name: "getCircleStatus",
+    description: "Read one circle's current state: chain, members, contribution, round, pot, next recipient and next draw. Live circles are read from chain at request time.",
+    input_schema: { type: "object", properties: { name: { type: "string", description: "Circle or protocol name, for example Torntine" } }, required: ["name"] },
+  },
+  {
+    name: "getMyTurn",
+    description: "Explain when a member's turn comes in a circle, given their position in the rotation. Explains the maths honestly when the position or round length is unknown.",
+    input_schema: { type: "object", properties: { name: { type: "string" }, position: { type: "number", description: "Caller's position in the rotation, 1-based" } }, required: ["name"] },
+  },
+  {
+    name: "compareCircles",
+    description: "Compare two circles side by side on pot, members, contribution, round length and trending score.",
+    input_schema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" } }, required: ["a", "b"] },
+  },
+];
+
+export function createTools(registry, enrichAll) {
+  async function circles() {
+    return enrichAll(registry.list());
+  }
+  return {
+    async listTrendingCircles({ limit = 3 } = {}) {
+      const ranked = rankTrending(await circles());
+      return {
+        explanation: explainRanking(ranked),
+        circles: ranked.slice(0, limit).map(({ circle, score, signals }) => ({
+          name: circle.name, chain: circle.chain, status: circle.status,
+          potUsd: circle.potUsd, members: circle.members, score, signals,
+        })),
+      };
+    },
+    async getCircleStatus({ name } = {}) {
+      const found = registry.findByName(name);
+      if (!found) return { error: `No registered circle matches "${name}".` };
+      const [circle] = await enrichAll([found]);
+      return circle;
+    },
+    async getMyTurn({ name, position } = {}) {
+      const found = registry.findByName(name);
+      if (!found) return { error: `No registered circle matches "${name}".` };
+      const [circle] = await enrichAll([found]);
+      if (!position || !circle.roundLengthDays || !circle.currentRound) {
+        return {
+          circle: circle.name, status: circle.status,
+          known: { members: circle.members, roundLengthDays: circle.roundLengthDays, currentRound: circle.currentRound },
+          note: "A turn date needs the caller's position, the round length and the current round. At least one is unknown for this circle, so no date is guessed.",
+        };
+      }
+      const roundsAway = ((position - circle.currentRound) % (circle.members ?? position) + (circle.members ?? position)) % (circle.members ?? position);
+      return {
+        circle: circle.name, position, roundsAway,
+        approxDaysAway: roundsAway * circle.roundLengthDays,
+        note: "Approximate, based on the round length. The circle contract is the source of truth.",
+      };
+    },
+    async compareCircles({ a, b } = {}) {
+      const all = await circles();
+      const pick = (q) => all.find((c) => registry.findByName(q)?.id === c.id) ?? null;
+      const left = pick(a);
+      const right = pick(b);
+      if (!left || !right) return { error: "One of those circles is not registered yet." };
+      const ranked = rankTrending(all);
+      const scoreOf = (c) => ranked.find((r) => r.circle.id === c.id)?.score ?? 0;
+      const shape = (c) => ({
+        name: c.name, chain: c.chain, status: c.status, potUsd: c.potUsd,
+        members: c.members, contribution: c.contribution,
+        roundLengthDays: c.roundLengthDays, trendingScore: scoreOf(c),
+      });
+      return { a: shape(left), b: shape(right) };
+    },
+  };
+}
+
+/* ---------- spoken formatting ---------- */
+export function money(value) {
+  if (value === null || value === undefined) return null;
+  return `$${Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+function statusWord(circle) {
+  return circle.status === "live" ? "live" : circle.status === "preview" ? "a preview registry entry" : "registered, with its adapter still being verified";
+}
+
+export function speakCircle(circle) {
+  if (circle.error) return circle.error;
+  const parts = [`${circle.name} is on ${circle.chain}, and it is ${statusWord(circle)}.`];
+  if (circle.live?.error) parts.push("The live chain read just failed, so I will not guess its pot.");
+  else if (circle.potUsd !== null && circle.potUsd !== undefined) {
+    parts.push(`Its pot right now is ${money(circle.potUsd)}.`);
+    if (circle.live?.balances) {
+      parts.push(`That is ${circle.live.balances.USDC} USDC and ${circle.live.balances.USDT} USDT in the vault, read live from the chain.`);
+    }
+  }
+  if (circle.members) parts.push(`It has ${circle.members} members.`);
+  if (circle.contribution) parts.push(`Each member puts in ${circle.contribution.amount} ${circle.contribution.token} per round.`);
+  if (circle.roundLengthDays) parts.push(`A round lasts ${circle.roundLengthDays} days, and it is on round ${circle.currentRound}.`);
+  if (circle.nextRecipient) parts.push(`The next recipient is ${circle.nextRecipient}.`);
+  if (circle.status === "adapter-pending") parts.push("Once its adapter is verified, I will read its live pot and next draw on this call.");
+  parts.push("Want me to compare it with another circle, or explain how joining works?");
+  return parts.join(" ");
+}
+
+/* ---------- deterministic engine (no keys, no spend) ---------- */
+const SAFETY = /\b(seed phrase|private key|password|send (money|funds)|transfer|withdraw|pay in|deposit)\b/i;
+
+export async function answerDeterministic(tools, registry, text) {
+  const q = String(text ?? "").trim();
+  const lower = q.toLowerCase();
+  if (!q) return "Ask me what circles are hot right now, or name a circle like Torntine.";
+  if (SAFETY.test(q)) {
+    return "This hotline is read-only, so money never moves on a call, and I will never ask for a seed phrase, a private key or a password. I can read a circle's live state and explain the joining step, which you then do in the circle's own app.";
+  }
+  if (/\b(join|joining|sign up|become a member)\b/.test(lower)) {
+    const circle = registry.findByName(q);
+    const where = circle?.url ? ` For ${circle.name}, that step happens at ${circle.url}.` : "";
+    return `Joining happens off the call, in the circle's own app, where you connect your own wallet and approve the contribution yourself.${where} I can first tell you the pot, the members and when the next draw is. Which circle are you thinking about?`;
+  }
+  if (/\b(compare|versus|vs\.?|difference)\b/.test(lower)) {
+    const named = registry.list().filter((c) => lower.includes(c.name.toLowerCase().split(" ")[0]));
+    if (named.length >= 2) {
+      const result = await tools.compareCircles({ a: named[0].name, b: named[1].name });
+      if (result.error) return result.error;
+      const line = (c) => `${c.name} on ${c.chain}: pot ${money(c.potUsd) ?? "unknown"}, ${c.members ?? "unknown"} members, trending score ${c.trendingScore}.`;
+      return `${line(result.a)} ${line(result.b)} Want the full story on either one?`;
+    }
+    return "Name two circles and I will compare them, for example: compare Torntine and the Lagos Ajo Circle.";
+  }
+  if (/\b(my turn|when.*(turn|draw|payout)|position)\b/.test(lower)) {
+    const circle = registry.findByName(q) ?? registry.list()[0];
+    const position = Number(lower.match(/\b(?:position|number|member)\s*(\d+)\b/)?.[1]);
+    const result = await tools.getMyTurn({ name: circle.name, position: position || undefined });
+    if (result.error) return result.error;
+    if (result.note && result.roundsAway === undefined) {
+      return `${result.note} Tell me your position in ${result.circle} and I will work it out from the round length.`;
+    }
+    return `In ${result.circle}, position ${result.position} is about ${result.roundsAway} rounds away, roughly ${result.approxDaysAway} days. ${result.note}`;
+  }
+  if (/\b(hot|trending|rising|popular|best|top)\b/.test(lower)) {
+    const result = await tools.listTrendingCircles({ limit: 3 });
+    const lines = result.circles.map((c, i) =>
+      `${i + 1}. ${c.name} on ${c.chain}${c.status === "preview" ? " (preview entry)" : ""}, pot ${money(c.potUsd) ?? "not read yet"}, score ${c.score}.`);
+    return `Here is what is moving. ${lines.join(" ")} ${result.explanation} Which one do you want to hear about?`;
+  }
+  const named = registry.findByName(q);
+  if (named) return speakCircle(await tools.getCircleStatus({ name: named.name }));
+  if (/\b(hello|hi|hey)\b/.test(lower)) {
+    return "Welcome to the Circle Hotline. I read live savings-circle state from the chain. Ask me what circles are hot right now, or name one, like Torntine.";
+  }
+  return "I can do four things well: list trending circles, read one circle's live status, work out when your turn comes, and compare two circles. Try: what circles are hot right now?";
+}
+
+/* ---------- Claude engine (optional, key-gated) ---------- */
+export async function answerWithClaude(tools, history, text) {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return null;
+  const messages = [...history, { role: "user", content: text }];
+  for (let hop = 0; hop < 4; hop++) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
+        max_tokens: 600,
+        system: SYSTEM_PROMPT,
+        tools: TOOLS,
+        messages,
+      }),
+    });
+    if (!res.ok) throw new Error(`Anthropic HTTP ${res.status}`);
+    const body = await res.json();
+    const toolUses = (body.content ?? []).filter((b) => b.type === "tool_use");
+    if (!toolUses.length) {
+      return (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
+    }
+    messages.push({ role: "assistant", content: body.content });
+    const results = [];
+    for (const use of toolUses) {
+      const result = await tools[use.name](use.input ?? {});
+      results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify(result) });
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return "That took too many lookups. Ask me one thing at a time and I will answer straight away.";
+}
