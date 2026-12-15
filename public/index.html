@@ -3,124 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circle Hotline — one number for every savings circle</title>
-<meta name="description" content="Dial one phone number and talk to an agent that reads live rotating savings circle state from every chain. Built on Twilio ConversationRelay.">
-<style>
-  :root{
-    --ink:#0b100d; --ink2:#111812; --panel:#151e17; --line:#263329;
-    --cream:#f4ecd9; --cream-dim:#cfc6ae; --muted:#93a294;
-    --lime:#c8f169; --lime-ink:#16240a; --coral:#ff7a59; --teal:#5fd4c4;
-    --radius:22px; --serif:Georgia,"Times New Roman",serif;
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
-    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box;margin:0}
-  html{scroll-behavior:smooth}
-  html,body{overflow-x:hidden;max-width:100%}
-  .hero>*,.bento>*,.circles>*,.steps>*{min-width:0}
-  p,h1,h2,h3{overflow-wrap:break-word}
-  body{background:var(--ink);color:var(--cream);font-family:var(--sans);line-height:1.55;
-    background-image:radial-gradient(900px 500px at 85% -5%,rgba(200,241,105,.10),transparent 60%),
-                     radial-gradient(700px 500px at -10% 30%,rgba(95,212,196,.07),transparent 60%)}
-  a{color:var(--lime);text-decoration:none}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
-  header{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:rgba(11,16,13,.78);border-bottom:1px solid var(--line)}
-  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px}
-  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:.02em}
-  .brand .mark{width:34px;height:34px;border-radius:50%;border:2px solid var(--lime);display:grid;place-items:center}
-  .brand .mark::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--lime)}
-  .nav nav{display:flex;gap:22px;font-size:14px;color:var(--cream-dim)}
-  .nav nav a{color:inherit}.nav nav a:hover{color:var(--cream)}
-  .pill{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--cream-dim);white-space:nowrap}
-  .pill b{color:var(--lime);font-weight:600}
-  @media(max-width:760px){.nav nav{display:none}}
-
-  .hero{display:grid;grid-template-columns:1.08fr .92fr;gap:48px;padding:72px 0 56px;align-items:center}
-  @media(max-width:920px){.hero{grid-template-columns:1fr;padding-top:44px}}
-  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal)}
-  h1{font-family:var(--serif);font-weight:400;font-size:clamp(42px,6vw,72px);line-height:1.04;margin:16px 0 20px}
-  h1 em{font-style:italic;color:var(--lime)}
-  .lede{font-size:18px;color:var(--cream-dim);max-width:34em}
-  .lede b{color:var(--cream)}
-  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
-  .btn{display:inline-block;border-radius:999px;padding:13px 24px;font-weight:600;font-size:15px;border:1px solid var(--line);color:var(--cream);background:transparent;cursor:pointer}
-  .btn.primary{background:var(--lime);color:var(--lime-ink);border-color:var(--lime)}
-  .btn:hover{transform:translateY(-1px)}
-  .trust{margin-top:26px;font-size:13.5px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
-  .trust span::before{content:"✓ ";color:var(--lime)}
-
-  /* phone / call card */
-  .phone{background:linear-gradient(180deg,var(--panel),var(--ink2));border:1px solid var(--line);border-radius:30px;padding:24px;box-shadow:0 40px 80px rgba(0,0,0,.45)}
-  .phone-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
-  .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:7px;animation:pulse 1.8s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .wave{display:flex;align-items:center;gap:4px;height:56px;margin:20px 0 6px}
-  .wave i{flex:1;background:linear-gradient(180deg,var(--lime),var(--teal));border-radius:4px;min-height:6px;animation:wave 1.6s ease-in-out infinite}
-  @keyframes wave{0%,100%{height:18%}50%{height:88%}}
-  .transcript{display:flex;flex-direction:column;gap:10px;min-height:196px;max-height:300px;overflow-y:auto;padding:8px 2px}
-  .msg{max-width:88%;padding:11px 15px;border-radius:18px;font-size:14.5px;line-height:1.5}
-  .msg.agent{background:#1d2a20;border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
-  .msg.caller{background:var(--lime);color:var(--lime-ink);border-bottom-right-radius:6px;align-self:flex-end;font-weight:550}
-  .msg .who{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin-bottom:4px}
-  .ask{display:flex;gap:9px;margin-top:14px}
-  .ask input{flex:1;background:var(--ink);border:1px solid var(--line);border-radius:999px;padding:13px 18px;color:var(--cream);font-size:15px;outline:none;min-width:0}
-  .ask input:focus{border-color:var(--lime)}
-  .ask button{background:var(--lime);color:var(--lime-ink);border:0;border-radius:999px;padding:0 22px;font-weight:700;cursor:pointer;font-size:15px}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
-  .chip{font-size:12.5px;border:1px solid var(--line);background:transparent;color:var(--cream-dim);border-radius:999px;padding:6px 12px;cursor:pointer}
-  .chip:hover{border-color:var(--lime);color:var(--cream)}
-
-  section{padding:54px 0}
-  .sec-head{max-width:44em;margin-bottom:30px}
-  h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4vw,44px);line-height:1.12;margin:10px 0 12px}
-  .sec-head p{color:var(--cream-dim)}
-  .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
-  .card h3{font-size:16px;margin-bottom:8px}
-  .card p{color:var(--cream-dim);font-size:14.5px}
-  .span7{grid-column:span 7}.span5{grid-column:span 5}.span4{grid-column:span 4}.span8{grid-column:span 8}.span12{grid-column:span 12}
-  @media(max-width:920px){.span7,.span5,.span4,.span8{grid-column:span 12}}
-  .big-num{font-family:var(--serif);font-size:52px;line-height:1;color:var(--lime)}
-  .rank-row{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
-  .rank-row:last-child{border-bottom:0}
-  .rank-n{font-family:var(--serif);font-size:24px;color:var(--muted)}
-  .bar{height:7px;border-radius:99px;background:#22301f;margin-top:8px;overflow:hidden}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--lime));border-radius:99px}
-  .badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--cream-dim);white-space:nowrap}
-  .badge.live{color:var(--lime-ink);background:var(--lime);border-color:var(--lime);font-weight:700}
-  .badge.preview{color:var(--coral);border-color:rgba(255,122,89,.5)}
-  .circles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-  .circle-card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .circle-card h3{font-family:var(--serif);font-size:24px;font-weight:400}
-  .chain{color:var(--teal);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-  .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-  .fact b{display:block;font-size:19px;font-weight:650}
-  .fact span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-  .note{font-size:12.5px;color:var(--muted);margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
-  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-  .step .n{font-family:var(--mono);color:var(--teal);font-size:13px}
-  code{font-family:var(--mono);font-size:.92em;background:#0e150f;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--lime)}
-  .arch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
-  .arch .node{border:1px solid var(--line);background:var(--ink2);border-radius:14px;padding:12px 16px}
-  .arch .node b{display:block}
-  .arch .node span{color:var(--muted);font-size:12.5px}
-  .arch .arrow{color:var(--lime);font-size:18px}
-  form.register{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){form.register{grid-template-columns:1fr}}
-  form.register input,form.register select{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--cream);font-size:14.5px;width:100%}
-  form.register label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:6px}
-  #register-result{grid-column:1/-1;font-size:14px;color:var(--cream-dim)}
-  footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--muted);font-size:13.5px}
-  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-</style>
+<title>Home · Circle Hotline</title>
+<meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="stylesheet" href="/styles.css">
+<style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
 </head>
 <body>
 <header><div class="wrap nav">
-  <div class="brand"><span class="mark"></span> Circle Hotline</div>
-  <nav><a href="#trending">Trending</a><a href="#circles">Pools and circles</a><a href="#how">How it works</a><a href="#register">Add yours</a></nav>
+  <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+  <nav><a href="/index.html" class="active">Home</a><a href="/app.html">App</a><a href="/trending.html">Trending</a><a href="/registry.html">Pools and circles</a><a href="/how.html">How it works</a><a href="/register.html">Add yours</a></nav>
   <span class="pill" id="health-pill">Checking live registry…</span>
 </div></header>
-
 <main class="wrap">
   <div class="hero">
     <div>
@@ -128,218 +21,28 @@
       <h1>Every savings pool and circle. <em>One phone number.</em></h1>
       <p class="lede">Ajo, susu, chama, tontine: a trillion-dollar informal system, now scattered across a dozen chains with no front door. <b>The hotline is the front door.</b> Dial in, ask what is hot, what 5,000 would earn, whether a pool is healthy and what its borrowers pay, or hear a circle's live pot and next draw. Two active Base pools alone hold about $389 million, read live on every call. No app. No wallet. No seed phrase, ever.</p>
       <div class="cta-row">
-        <a class="btn primary" href="#call">Try the call, right here</a>
-        <a class="btn" href="#how">How the adapters work</a>
+        <a class="btn primary" href="/app.html">Open the app</a>
+        <a class="btn" href="/how.html">How the adapters work</a>
       </div>
       <div class="trust"><span>Read-only by design</span><span>Live on-chain reads</span><span>Preview data always labelled</span></div>
     </div>
 
-    <div class="phone" id="call">
-      <div class="phone-top"><span><span class="live-dot"></span>Live call simulator</span><span id="engine-label">same brain as the phone line</span></div>
-      <div class="wave" aria-hidden="true" id="wave"></div>
-      <div class="transcript" id="transcript" aria-live="polite">
-        <div class="msg agent"><span class="who">Circle Hotline</span>Welcome. Ask me what circles are hot right now, or name one, like Torntine. I read live state from the chain and I never move money.</div>
-      </div>
-      <form class="ask" id="ask-form">
-        <input id="ask-input" type="text" placeholder="Ask the hotline…" autocomplete="off" aria-label="Ask the hotline">
-        <button type="submit">Ask</button>
-      </form>
-      <div class="chips">
-        <button class="chip" data-q="What circles are hot right now?">What is hot?</button>
-        <button class="chip" data-q="Show me an active pool with real activity">Active pool, real activity</button>
-        <button class="chip" data-q="What would 5000 USDC earn in the best pool?">What would 5,000 earn?</button>
-        <button class="chip" data-q="Is the Steakhouse pool healthy? What do borrowers pay?">Borrowers and health</button>
-        <button class="chip" data-q="How do I add my pool or circle contract?">Add my pool or circle</button>
-        <button class="chip" data-q="Tell me about Torntine">Tell me about Torntine</button>
-        <button class="chip" data-q="Compare Torntine and Lagos Ajo Circle">Compare two circles</button>
-        <button class="chip" data-q="When is my turn in the Accra Susu Circle? I am position 7">When is my turn?</button>
-        <button class="chip" data-q="How do I join Torntine?">How do I join?</button>
-      </div>
-    </div>
   </div>
 
-  <section id="trending">
-    <div class="sec-head">
-      <p class="eyebrow">Measured, not assumed</p>
-      <h2>Trending, with the receipts</h2>
-      <p>Ranking weighs pot size (30%), contributions this round (25%), new joins in 7 days (20%), round-fill speed (15%) and total volume (10%). Every score ships with its breakdown, so “why is this first?” always has an answer. Preview entries are labelled and never spoken as live.</p>
-    </div>
+  <section>
+    <div class="sec-head"><p class="eyebrow">Start here</p><h2>Pick a door</h2></div>
     <div class="bento">
-      <div class="card span7"><h3>Right now</h3><div id="ranking"><p>Reading the registry…</p></div></div>
-      <div class="card span5">
-        <p class="eyebrow">Why it ranks first</p>
-        <p id="ranking-why" style="font-family:var(--serif);font-size:24px;line-height:1.35;color:var(--cream);margin-top:12px">…</p>
-        <p class="note">Live circles are read from chain at request time. When a live read fails, the pot is spoken as unknown. The agent would rather say “I don't know” than invent a number.</p>
-      </div>
+      <article class="card"><h3>Talk to the hotline</h3><p class="note">The call simulator uses the same brain as the phone line. Ask what is hot, what 5,000 would earn, or whether a pool is healthy.</p><p><a class="btn primary" href="/app.html">Open the app</a></p></article>
+      <article class="card"><h3>See what is moving</h3><p class="note">Measured trending across pools and circles, with the receipts behind every score.</p><p><a class="btn" href="/trending.html">Trending</a></p></article>
+      <article class="card"><h3>Bring your pool or circle</h3><p class="note">ERC-4626 savings pools go live immediately. Circles register contract-verified while their adapter is checked.</p><p><a class="btn" href="/register.html">Add yours</a></p></article>
     </div>
   </section>
 
-  <section id="circles">
-    <div class="sec-head">
-      <p class="eyebrow">The registry</p>
-      <h2>Pools and circles that answer the phone</h2>
-      <p>One small interface, one adapter per protocol. The Steakhouse USDC pool on Base is the active anchor, tens of millions in real deposits moving daily. Torntine reads live from BNB Chain mainnet and Starosca from its Base Sepolia factory. Preview entries are labelled and let you hear the ranking before more circle adapters land.</p>
-    </div>
-    <div class="circles" id="circle-grid"><p>Loading circles…</p></div>
-  </section>
-
-  <section id="how">
-    <div class="sec-head">
-      <p class="eyebrow">Architecture</p>
-      <h2>Built like a platform, not a demo trick</h2>
-      <p>There is no universal standard for savings circles on chain, so the hotline does not pretend there is. Circles register, adapters translate, and the agent only ever speaks what a tool just read.</p>
-    </div>
-    <div class="card span12" style="margin-bottom:16px">
-      <div class="arch">
-        <div class="node"><b>Caller</b><span>any phone, anywhere</span></div><span class="arrow">→</span>
-        <div class="node"><b>Twilio number</b><span>ConversationRelay: speech, interruptions, turn-taking</span></div><span class="arrow">→</span>
-        <div class="node"><b>Agent brain</b><span>Claude with four tools, deterministic fallback</span></div><span class="arrow">→</span>
-        <div class="node"><b>Registry + adapters</b><span>one interface, one adapter per protocol</span></div><span class="arrow">→</span>
-        <div class="node"><b>Chains</b><span>BNB Chain + Base Sepolia, both live</span></div>
-      </div>
-    </div>
-    <div class="steps">
-      <div class="card step"><p class="n">01 · Tools</p><h3>Four questions, answered well</h3><p><code>listTrendingCircles</code>, <code>getCircleStatus</code>, <code>getMyTurn</code> and <code>compareCircles</code>. Each one reads live state; none of them can move money.</p></div>
-      <div class="card step"><p class="n">02 · Safety</p><h3>Read-only, structurally</h3><p>The chain layer can only call <code>eth_call</code>, <code>eth_getCode</code> and <code>eth_blockNumber</code>. There is no signing path in the codebase to abuse.</p></div>
-      <div class="card step"><p class="n">03 · Honesty</p><h3>Unknown stays unknown</h3><p>Missing members, a failed RPC read, an unverified adapter: the agent says so plainly instead of filling the silence with a plausible number.</p></div>
-      <div class="card step"><p class="n">04 · Reach</p><h3>For savers, not just wallets</h3><p>The person who runs a market-stall ajo can call a number long before they install an app. Voice is the interface they already trust.</p></div>
-    </div>
-  </section>
-
-  <section id="calls">
-    <div class="sec-head">
-      <p class="eyebrow">Call log</p>
-      <h2>Recent calls, numbers masked</h2>
-      <p>Every ConversationRelay session lands here with its turns and interruptions. Judges who cannot dial in can be called instead through the token-gated trigger, into the same agent.</p>
-    </div>
-    <div class="card"><div id="call-list"><p>No calls yet this session. The simulator above runs the same brain; a real dial-in will appear here.</p></div></div>
-  </section>
-
-  <section id="register">
-    <div class="sec-head">
-      <p class="eyebrow">Open registry</p>
-      <h2>Bring your pool or circle to the hotline</h2>
-      <p>Two doors in. A savings pool that answers ERC-4626 goes live immediately through the generic adapter, size read from chain on every call. A savings circle registers with its contract verified on chain and joins as adapter-pending until its protocol adapter is verified, because circles have no common standard and we will not pretend otherwise. Either way, your savers get a phone number that answers with live numbers.</p>
-    </div>
-    <div class="card">
-      <form class="register" id="register-form">
-        <div><label for="r-name">Pool or circle name</label><input id="r-name" required placeholder="e.g. Kano Ajo Circle"></div>
-        <div><label for="r-protocol">Protocol or app</label><input id="r-protocol" required placeholder="e.g. Torntine"></div>
-        <div><label for="r-kind">What are you adding?</label>
-          <select id="r-kind"><option value="savings-pool">Savings pool (ERC-4626, live immediately)</option><option value="circle">Savings circle (adapter verified next)</option></select></div>
-        <div><label for="r-chain">Chain</label>
-          <select id="r-chain"><option value="Base|8453">Base</option><option value="BNB Chain|56">BNB Chain</option><option value="Celo|42220">Celo</option><option value="Base Sepolia|84532">Base Sepolia (testnet)</option></select></div>
-        <div><label for="r-contract">Contract address</label><input id="r-contract" placeholder="0x…"></div>
-        <div><label for="r-status">Listing</label>
-          <select id="r-status"><option value="adapter-pending">Verify my contract</option><option value="preview">Preview only</option></select></div>
-        <div style="display:flex;align-items:flex-end"><button class="btn primary" type="submit" style="width:100%">Verify and register</button></div>
-        <p id="register-result" aria-live="polite"></p>
-      </form>
-    </div>
-  </section>
 </main>
-
 <footer><div class="wrap foot">
   <span>Circle Hotline · built by Oodo Malachi Victor (ACE), Lagos · Twilio Voice AI Hackathon, Track 1</span>
   <span>Read-only. Preview data labelled. Numbers read live or spoken as unknown.</span>
 </div></footer>
-
-<script>
-const $ = (s) => document.querySelector(s);
-const money = (v) => v === null || v === undefined ? "unknown" : "$" + Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
-/* waveform */
-$("#wave").innerHTML = Array.from({length:42},(_,i)=>`<i style="animation-delay:${(i%14)*0.11}s"></i>`).join("");
-
-/* call simulator */
-const history = [];
-function addMsg(who, text){
-  const div = document.createElement("div");
-  div.className = "msg " + who;
-  div.innerHTML = `<span class="who">${who === "agent" ? "Circle Hotline" : "You"}</span>${esc(text)}`;
-  $("#transcript").appendChild(div);
-  $("#transcript").scrollTop = $("#transcript").scrollHeight;
-  return div;
-}
-async function ask(text){
-  if(!text.trim()) return;
-  addMsg("caller", text);
-  const pending = addMsg("agent", "Reading the chain…");
-  try{
-    const res = await fetch("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text,history})});
-    const data = await res.json();
-    pending.innerHTML = `<span class="who">Circle Hotline</span>${esc(data.reply ?? data.error ?? "Something went wrong.")}`;
-    $("#engine-label").textContent = data.engine === "claude" ? "Claude engine" : "deterministic engine · no keys needed";
-    history.push({role:"user",content:text},{role:"assistant",content:data.reply ?? ""});
-  }catch{ pending.innerHTML = `<span class="who">Circle Hotline</span>The line crackled. Try that again.`; }
-  $("#transcript").scrollTop = $("#transcript").scrollHeight;
-}
-$("#ask-form").addEventListener("submit", e => { e.preventDefault(); const v = $("#ask-input").value; $("#ask-input").value=""; ask(v); });
-document.querySelectorAll(".chip").forEach(chip => chip.addEventListener("click", () => ask(chip.dataset.q)));
-
-/* live data */
-async function load(){
-  try{
-    const [health, trending, circles] = await Promise.all([
-      fetch("/api/health").then(r=>r.json()),
-      fetch("/api/trending").then(r=>r.json()),
-      fetch("/api/circles").then(r=>r.json()),
-    ]);
-    $("#health-pill").innerHTML = `<b>● Live</b> · ${health.circles} pools and circles registered`;
-    $("#ranking-why").textContent = trending.explanation;
-    const top = Math.max(...trending.ranking.map(r=>r.score), 0.001);
-    $("#ranking").innerHTML = trending.ranking.map((r,i)=>`
-      <div class="rank-row">
-        <div class="rank-n">${i+1}</div>
-        <div><b>${esc(r.name)}</b> <span class="badge ${esc(r.status)}">${esc(r.status)}</span>
-          <div style="color:var(--muted);font-size:13px">${esc(r.chain)} · pot ${money(r.potUsd)}${r.members ? ` · ${r.members} members` : ""}</div>
-          <div class="bar"><i style="width:${Math.round(r.score/top*100)}%"></i></div></div>
-        <div style="font-family:var(--mono);color:var(--lime)">${r.score.toFixed(3)}</div>
-      </div>`).join("");
-    $("#circle-grid").innerHTML = circles.circles.map(c=>`
-      <article class="card circle-card">
-        <div class="top"><div><p class="chain">${esc(c.chain)}${c.kind === "savings-pool" ? " · active savings pool" : ""}</p><h3>${esc(c.name)}</h3></div>
-        <span class="badge ${esc(c.status)}">${esc(c.status)}</span></div>
-        <div class="facts">
-          <div class="fact"><b>${money(c.potUsd)}</b><span>${c.kind === "savings-pool" ? "Pool size" : "Pot"}</span></div>
-          ${typeof c.live?.netApy === "number" ? `<div class="fact"><b>${(c.live.netApy*100).toFixed(2)}%</b><span>Net APY</span></div>
-          <div class="fact"><b>${c.live.health ? Math.round(c.live.health.weightedUtilization*100) + "%" : "—"}</b><span>Utilisation</span></div>
-          <div class="fact"><b>${c.live.health ? (c.live.health.weightedBorrowApy*100).toFixed(2) + "%" : "—"}</b><span>Borrower rate</span></div>`
-          : `<div class="fact"><b>${c.members ?? "—"}</b><span>Members</span></div>
-          <div class="fact"><b>${c.contribution ? `${c.contribution.amount} ${esc(c.contribution.token)}` : "—"}</b><span>Per round</span></div>
-          <div class="fact"><b>${c.roundLengthDays ? c.roundLengthDays + " days" : "—"}</b><span>Round length</span></div>`}
-        </div>
-        <p class="note">${esc(c.sourceNote ?? "")}${c.live?.health ? `<br>Health: ${esc(c.live.health.verdict)}. Largest collateral ${esc(c.live.health.topCollateral)} at ${Math.round(c.live.health.topCollateralShare*100)}% of allocations.${c.live.health.flags.length ? " Flags: " + esc(c.live.health.flags.join("; ")) + "." : ""}` : ""}${typeof c.live?.performanceFee === "number" ? `<br>Curator performance fee ${Math.round(c.live.performanceFee*100)}%, already in the net rate.` : ""}${c.live?.activity ? `<br>Last ${c.live.activity.windowBlocks} blocks: ${c.live.activity.events} events, ${c.live.activity.deposits} deposits, ${c.live.activity.withdrawals} withdrawals.` : ""}${c.live?.sharePriceUsdc ? `<br>Share price ${c.live.sharePriceUsdc.toFixed(4)} USDC.` : ""}${c.live?.block ? `<br>Read at ${esc(c.chain)} block ${c.live.block.toLocaleString()} · ${esc(c.live.readAt)}` : ""}${c.live?.error ? `<br>Live read failed: ${esc(c.live.error)}` : ""}</p>
-      </article>`).join("");
-  }catch{
-    $("#health-pill").textContent = "Registry unreachable";
-    $("#ranking").innerHTML = "<p>Could not read the registry. Refresh in a moment.</p>";
-  }
-}
-load();
-fetch("/api/calls").then(r=>r.json()).then(({calls})=>{
-  if(!calls?.length) return;
-  $("#call-list").innerHTML = calls.map(c=>`
-    <div class="rank-row"><div class="rank-n">◉</div>
-      <div><b>${esc(c.from)}</b> · ${c.turns.length} turns · ${c.interruptions} interruptions
-      <div style="color:var(--muted);font-size:13px">${esc(c.startedAt)}${c.turns[0] ? " · “" + esc(c.turns[0].question) + "”" : ""}</div></div>
-      <span class="badge">${c.endedAt ? "ended" : "live"}</span></div>`).join("");
-}).catch(()=>{});
-
-/* register */
-$("#register-form").addEventListener("submit", async e => {
-  e.preventDefault();
-  const slug = $("#r-name").value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  const [chain, chainId] = $("#r-chain").value.split("|");
-  const body = { id: slug || "my-circle", name: $("#r-name").value, protocol: $("#r-protocol").value,
-    kind: $("#r-kind").value, chain, chainId: Number(chainId),
-    contract: $("#r-contract").value || null, status: $("#r-status").value,
-    members:null, potUsd:null, volumeUsd:null, joins7d:null };
-  const res = await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
-  const data = await res.json();
-  $("#register-result").textContent = data.errors ? "Not valid yet: " + data.errors.join("; ") : data.note;
-});
-</script>
+<script src="/app.js"></script>
 </body>
 </html>

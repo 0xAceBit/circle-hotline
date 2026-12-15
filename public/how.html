@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Circle Hotline</title>
+<meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="stylesheet" href="/styles.css">
+<style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+  <nav><a href="/index.html">Home</a><a href="/app.html">App</a><a href="/trending.html">Trending</a><a href="/registry.html">Pools and circles</a><a href="/how.html" class="active">How it works</a><a href="/register.html">Add yours</a></nav>
+  <span class="pill" id="health-pill">Checking live registry…</span>
+</div></header>
+<main class="wrap">
+  <section id="how">
+    <div class="sec-head">
+      <p class="eyebrow">Architecture</p>
+      <h2>Built like a platform, not a demo trick</h2>
+      <p>There is no universal standard for savings circles on chain, so the hotline does not pretend there is. Circles register, adapters translate, and the agent only ever speaks what a tool just read.</p>
+    </div>
+    <div class="card span12" style="margin-bottom:16px">
+      <div class="arch">
+        <div class="node"><b>Caller</b><span>any phone, anywhere</span></div><span class="arrow">→</span>
+        <div class="node"><b>Twilio number</b><span>ConversationRelay: speech, interruptions, turn-taking</span></div><span class="arrow">→</span>
+        <div class="node"><b>Agent brain</b><span>Claude with four tools, deterministic fallback</span></div><span class="arrow">→</span>
+        <div class="node"><b>Registry + adapters</b><span>one interface, one adapter per protocol</span></div><span class="arrow">→</span>
+        <div class="node"><b>Chains</b><span>BNB Chain + Base Sepolia, both live</span></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="card step"><p class="n">01 · Tools</p><h3>Four questions, answered well</h3><p><code>listTrendingCircles</code>, <code>getCircleStatus</code>, <code>getMyTurn</code> and <code>compareCircles</code>. Each one reads live state; none of them can move money.</p></div>
+      <div class="card step"><p class="n">02 · Safety</p><h3>Read-only, structurally</h3><p>The chain layer can only call <code>eth_call</code>, <code>eth_getCode</code> and <code>eth_blockNumber</code>. There is no signing path in the codebase to abuse.</p></div>
+      <div class="card step"><p class="n">03 · Honesty</p><h3>Unknown stays unknown</h3><p>Missing members, a failed RPC read, an unverified adapter: the agent says so plainly instead of filling the silence with a plausible number.</p></div>
+      <div class="card step"><p class="n">04 · Reach</p><h3>For savers, not just wallets</h3><p>The person who runs a market-stall ajo can call a number long before they install an app. Voice is the interface they already trust.</p></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap foot">
+  <span>Circle Hotline · built by Oodo Malachi Victor (ACE), Lagos · Twilio Voice AI Hackathon, Track 1</span>
+  <span>Read-only. Preview data labelled. Numbers read live or spoken as unknown.</span>
+</div></footer>
+<script src="/app.js"></script>
+</body>
+</html>

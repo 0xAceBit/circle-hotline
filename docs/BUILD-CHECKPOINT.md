@@ -134,3 +134,18 @@ defined as judge-ready release candidate, local only:
 - 23 tests passing. Screenshots refreshed. Still not deployed or pushed:
   deployment, public repo and live call remain the post-refresh milestone,
   gated on Wilfred's Twilio steps and explicit go-ahead.
+
+## Multi-page + Vercel live (15 Dec, Wilfred's ask)
+
+- Restructured from SPA to separate pages with a menu: landing (index),
+  app (call simulator + recent calls), trending, registry (pools and
+  circles), how it works, register. Shared styles.css and app.js.
+- Vercel serverless API functions (api/*.js) reuse the same adapters and
+  agent, so pages read live chain data on Vercel. Voice WebSocket still
+  needs the long-lived host; Vercel cannot hold a call open.
+- Deployed to Wilfred's Vercel (0xacebit, hobby) as project circle-hotline
+  prj_qgFd8tAL9Qwfcmp2aqYqHcVm1yAo, deployment dpl_CKA6WNeVLAEQTmeEjxXeVprbAWtR
+  READY, SSO protection off, short URL https://circle-hotline.vercel.app
+  verified: all six pages 200, /api/health ok, live earnings answer
+  (Gauntlet 4.90% at that read). Registry persistence on Vercel is
+  ephemeral (/tmp); durable registry stays with the voice host volume.

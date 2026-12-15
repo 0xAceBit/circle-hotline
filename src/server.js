@@ -85,10 +85,22 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 429, { error: "Too many requests. Slow down a little." });
   }
   try {
-    if (url.pathname === "/" && req.method === "GET") {
-      const html = await readFile(join(root, "public", "index.html"), "utf8");
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      return res.end(html);
+    const STATIC = {
+      "/": ["index.html", "text/html; charset=utf-8"],
+      "/index.html": ["index.html", "text/html; charset=utf-8"],
+      "/app.html": ["app.html", "text/html; charset=utf-8"],
+      "/trending.html": ["trending.html", "text/html; charset=utf-8"],
+      "/registry.html": ["registry.html", "text/html; charset=utf-8"],
+      "/how.html": ["how.html", "text/html; charset=utf-8"],
+      "/register.html": ["register.html", "text/html; charset=utf-8"],
+      "/styles.css": ["styles.css", "text/css; charset=utf-8"],
+      "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+    };
+    if (STATIC[url.pathname] && req.method === "GET") {
+      const [file, type] = STATIC[url.pathname];
+      const body = await readFile(join(root, "public", file), "utf8");
+      res.writeHead(200, { "content-type": type });
+      return res.end(body);
     }
     if (url.pathname === "/api/health") {
       return sendJson(res, 200, {

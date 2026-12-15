@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pools and circles · Circle Hotline</title>
+<meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="stylesheet" href="/styles.css">
+<style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+  <nav><a href="/index.html">Home</a><a href="/app.html">App</a><a href="/trending.html">Trending</a><a href="/registry.html" class="active">Pools and circles</a><a href="/how.html">How it works</a><a href="/register.html">Add yours</a></nav>
+  <span class="pill" id="health-pill">Checking live registry…</span>
+</div></header>
+<main class="wrap">
+  <section id="circles">
+    <div class="sec-head">
+      <p class="eyebrow">The registry</p>
+      <h2>Pools and circles that answer the phone</h2>
+      <p>One small interface, one adapter per protocol. The Steakhouse USDC pool on Base is the active anchor, tens of millions in real deposits moving daily. Torntine reads live from BNB Chain mainnet and Starosca from its Base Sepolia factory. Preview entries are labelled and let you hear the ranking before more circle adapters land.</p>
+    </div>
+    <div class="circles" id="circle-grid"><p>Loading circles…</p></div>
+  </section>
+</main>
+<footer><div class="wrap foot">
+  <span>Circle Hotline · built by Oodo Malachi Victor (ACE), Lagos · Twilio Voice AI Hackathon, Track 1</span>
+  <span>Read-only. Preview data labelled. Numbers read live or spoken as unknown.</span>
+</div></footer>
+<script src="/app.js"></script>
+</body>
+</html>

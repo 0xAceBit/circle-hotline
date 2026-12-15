@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending · Circle Hotline</title>
+<meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="stylesheet" href="/styles.css">
+<style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+  <nav><a href="/index.html">Home</a><a href="/app.html">App</a><a href="/trending.html" class="active">Trending</a><a href="/registry.html">Pools and circles</a><a href="/how.html">How it works</a><a href="/register.html">Add yours</a></nav>
+  <span class="pill" id="health-pill">Checking live registry…</span>
+</div></header>
+<main class="wrap">
+  <section id="trending">
+    <div class="sec-head">
+      <p class="eyebrow">Measured, not assumed</p>
+      <h2>Trending, with the receipts</h2>
+      <p>Ranking weighs pot size (30%), contributions this round (25%), new joins in 7 days (20%), round-fill speed (15%) and total volume (10%). Every score ships with its breakdown, so “why is this first?” always has an answer. Preview entries are labelled and never spoken as live.</p>
+    </div>
+    <div class="bento">
+      <div class="card span7"><h3>Right now</h3><div id="ranking"><p>Reading the registry…</p></div></div>
+      <div class="card span5">
+        <p class="eyebrow">Why it ranks first</p>
+        <p id="ranking-why" style="font-family:var(--serif);font-size:24px;line-height:1.35;color:var(--cream);margin-top:12px">…</p>
+        <p class="note">Live circles are read from chain at request time. When a live read fails, the pot is spoken as unknown. The agent would rather say “I don't know” than invent a number.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap foot">
+  <span>Circle Hotline · built by Oodo Malachi Victor (ACE), Lagos · Twilio Voice AI Hackathon, Track 1</span>
+  <span>Read-only. Preview data labelled. Numbers read live or spoken as unknown.</span>
+</div></footer>
+<script src="/app.js"></script>
+</body>
+</html>
