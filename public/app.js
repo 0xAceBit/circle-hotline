@@ -63,7 +63,15 @@ async function load(){
           <div class="fact"><b>${c.contribution ? `${c.contribution.amount} ${esc(c.contribution.token)}` : "—"}</b><span>Per round</span></div>
           <div class="fact"><b>${c.roundLengthDays ? c.roundLengthDays + " days" : "—"}</b><span>Round length</span></div>`}
         </div>
-        <p class="note">${esc(c.sourceNote ?? "")}${c.live?.health ? `<br>Health: ${esc(c.live.health.verdict)}. Largest collateral ${esc(c.live.health.topCollateral)} at ${Math.round(c.live.health.topCollateralShare*100)}% of allocations.${c.live.health.flags.length ? " Flags: " + esc(c.live.health.flags.join("; ")) + "." : ""}` : ""}${typeof c.live?.performanceFee === "number" ? `<br>Curator performance fee ${Math.round(c.live.performanceFee*100)}%, already in the net rate.` : ""}${c.live?.activity ? `<br>Last ${c.live.activity.windowBlocks} blocks: ${c.live.activity.events} events, ${c.live.activity.deposits} deposits, ${c.live.activity.withdrawals} withdrawals.` : ""}${c.live?.sharePriceUsdc ? `<br>Share price ${c.live.sharePriceUsdc.toFixed(4)} USDC.` : ""}${c.live?.block ? `<br>Read at ${esc(c.chain)} block ${c.live.block.toLocaleString()} · ${esc(c.live.readAt)}` : ""}${c.live?.error ? `<br>Live read failed: ${esc(c.live.error)}` : ""}</p>
+        <ul class="note-list">${[
+          ...(c.sourceNote ?? "").split(/(?<=\.)\s+/).filter(Boolean),
+          ...(c.live?.health ? [`Health: ${c.live.health.verdict}`, `Largest collateral ${c.live.health.topCollateral} at ${Math.round(c.live.health.topCollateralShare*100)}% of allocations`, ...c.live.health.flags.map(f=>`Flag: ${f}`)] : []),
+          ...(typeof c.live?.performanceFee === "number" ? [`Curator performance fee ${Math.round(c.live.performanceFee*100)}%, already in the net rate`] : []),
+          ...(c.live?.activity ? [`Last ${c.live.activity.windowBlocks} blocks: ${c.live.activity.events} events, ${c.live.activity.deposits} deposits, ${c.live.activity.withdrawals} withdrawals`] : []),
+          ...(c.live?.sharePriceUsdc ? [`Share price ${c.live.sharePriceUsdc.toFixed(4)} USDC`] : []),
+          ...(c.live?.block ? [`Read at ${c.chain} block ${c.live.block.toLocaleString()} · ${c.live.readAt}`] : []),
+          ...(c.live?.error ? [`Live read failed: ${c.live.error}`] : []),
+        ].map(item=>`<li>${esc(item)}</li>`).join("")}</ul>
       </article>`).join("");
   }catch{
     if($("#health-pill")) $("#health-pill").textContent = "Registry unreachable";
