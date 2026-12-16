@@ -95,10 +95,17 @@ const server = createServer(async (req, res) => {
       "/register.html": ["register.html", "text/html; charset=utf-8"],
       "/styles.css": ["styles.css", "text/css; charset=utf-8"],
       "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+      "/terms.html": ["terms.html", "text/html; charset=utf-8"],
+      "/privacy.html": ["privacy.html", "text/html; charset=utf-8"],
+      "/favicon.png": ["favicon.png", "image/png"],
+      "/apple-touch-icon.png": ["apple-touch-icon.png", "image/png"],
+      "/logo.png": ["logo.png", "image/png"],
+      "/og.png": ["og.png", "image/png"],
+      "/demo.mp4": ["demo.mp4", "video/mp4"],
     };
     if (STATIC[url.pathname] && req.method === "GET") {
       const [file, type] = STATIC[url.pathname];
-      const body = await readFile(join(root, "public", file), "utf8");
+      const body = await readFile(join(root, "public", file));
       res.writeHead(200, { "content-type": type });
       return res.end(body);
     }

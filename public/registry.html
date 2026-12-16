@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pools and circles · Circle Hotline</title>
 <meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circle Hotline">
+<meta property="og:title" content="Circle Hotline · Every savings pool and circle. One phone number.">
+<meta property="og:description" content="Ajo, susu, chama, tontine: dial in and hear live on-chain reads for savings pools and rotating savings circles. No app. No wallet. No seed phrase, ever.">
+<meta property="og:url" content="https://circle-hotline.vercel.app/">
+<meta property="og:image" content="https://circle-hotline.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Circle Hotline · One phone number for every savings circle">
+<meta name="twitter:description" content="Dial in, ask what is hot, what 5,000 would earn, whether a pool is healthy. Live on-chain reads, read-only by design.">
+<meta name="twitter:image" content="https://circle-hotline.vercel.app/og.png">
 <link rel="stylesheet" href="/styles.css">
 <style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
 </head>
@@ -24,9 +36,33 @@
     <div class="circles" id="circle-grid"><p>Loading circles…</p></div>
   </section>
 </main>
-<footer><div class="wrap foot">
-  <span>Circle Hotline · built by Oodo Malachi Victor (ACE), Lagos · Twilio Voice AI Hackathon, Track 1</span>
-  <span>Read-only. Preview data labelled. Numbers read live or spoken as unknown.</span>
+<footer><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+      <p>One phone number for every savings pool and rotating savings circle, on every chain. Dial in, hear live on-chain reads. No app, no wallet, no seed phrase, ever.</p>
+    </div>
+    <nav class="foot-col"><h4>Explore</h4>
+      <a href="/app.html">Talk to the hotline</a>
+      <a href="/trending.html">Trending</a>
+      <a href="/registry.html">Pools and circles</a>
+      <a href="/how.html">How it works</a>
+      <a href="/register.html">Add yours</a>
+    </nav>
+    <nav class="foot-col"><h4>Project</h4>
+      <a href="https://github.com/0xAceBit/circle-hotline" target="_blank" rel="noopener">GitHub repository</a>
+      <a href="/api/health">Service health</a>
+      <a href="/api/ready">Readiness checklist</a>
+    </nav>
+    <nav class="foot-col"><h4>Legal</h4>
+      <a href="/terms.html">Terms of use</a>
+      <a href="/privacy.html">Privacy policy</a>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 Circle Hotline</span>
+    <span>Read-only by design · Preview data always labelled · Numbers read live or spoken as unknown</span>
+  </div>
 </div></footer>
 <script src="/app.js"></script>
 </body>

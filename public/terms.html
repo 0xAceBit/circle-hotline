@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of use · Circle Hotline</title>
+<meta name="description" content="One phone number for savings pools and rotating savings circles on every chain. Live on-chain reads, borrower and health checks, open registry. Built on Twilio ConversationRelay.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circle Hotline">
+<meta property="og:title" content="Circle Hotline · Every savings pool and circle. One phone number.">
+<meta property="og:description" content="Ajo, susu, chama, tontine: dial in and hear live on-chain reads for savings pools and rotating savings circles. No app. No wallet. No seed phrase, ever.">
+<meta property="og:url" content="https://circle-hotline.vercel.app/">
+<meta property="og:image" content="https://circle-hotline.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Circle Hotline · One phone number for every savings circle">
+<meta name="twitter:description" content="Dial in, ask what is hot, what 5,000 would earn, whether a pool is healthy. Live on-chain reads, read-only by design.">
+<meta name="twitter:image" content="https://circle-hotline.vercel.app/og.png">
+<link rel="stylesheet" href="/styles.css">
+<style>.nav nav a.active{color:var(--lime)} @media(max-width:760px){.nav{flex-wrap:wrap} .nav nav{display:flex;flex-wrap:wrap;gap:14px;order:3;width:100%} .pill{display:none}}</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+  <nav><a href="/index.html" class="active">Home</a><a href="/app.html">App</a><a href="/trending.html">Trending</a><a href="/registry.html">Pools and circles</a><a href="/how.html">How it works</a><a href="/register.html">Add yours</a></nav>
+  <span class="pill" id="health-pill">Checking live registry…</span>
+</div></header>
+<main class="wrap"><div class="legal">
+<h1>Terms of use</h1>
+<p>Last updated 16 December 2026. By using Circle Hotline, the website, the call simulator, or the phone line, you agree to these terms.</p>
+<h2>What the service is</h2>
+<p>Circle Hotline is a read-only information service. It reads public on-chain state for registered savings pools and rotating savings circles and speaks or displays what it finds. It does not hold funds, move money, execute trades, or connect to your wallet.</p>
+<h2>Not financial advice</h2>
+<p>Numbers such as pot size, APY, utilisation and trending scores are informational reads of public contract state at the moment of the request. They are not a recommendation to join, deposit into, or avoid any pool or circle. Yields change, contracts carry risk, and past rates do not predict future returns. Do your own research before putting money anywhere.</p>
+<h2>Preview entries</h2>
+<p>Registry entries marked preview are illustrative examples, not live circles. They are always labelled preview, in speech and on screen.</p>
+<h2>Never share secrets</h2>
+<p>The hotline will never ask for a seed phrase, private key, password, or wallet connection. If anything claiming to be Circle Hotline asks for one, it is not us. Hang up.</p>
+<h2>Acceptable use</h2>
+<ul>
+<li>Do not abuse the phone line or the API with automated flooding or scraping beyond reasonable use.</li>
+<li>Do not register pools or circles you have no right to represent, or with misleading names.</li>
+<li>Do not use the service to facilitate fraud or unlawful activity.</li>
+</ul>
+<h2>Availability</h2>
+<p>The service is provided as is, without warranty. Chain reads can fail, lag, or return unknown, and the agent will say so plainly rather than guess. We may change or discontinue parts of the service at any time.</p>
+<h2>Liability</h2>
+<p>To the extent permitted by law, Circle Hotline is not liable for losses arising from decisions made using information the service provided, or from downtime or inaccurate third-party chain data.</p>
+<h2>Contact</h2>
+<p>Questions about these terms: open an issue on the <a href="https://github.com/0xAceBit/circle-hotline" target="_blank" rel="noopener">GitHub repository</a>.</p></div></main>
+<footer><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="/index.html" style="color:inherit"><span class="mark"></span> Circle Hotline</a>
+      <p>One phone number for every savings pool and rotating savings circle, on every chain. Dial in, hear live on-chain reads. No app, no wallet, no seed phrase, ever.</p>
+    </div>
+    <nav class="foot-col"><h4>Explore</h4>
+      <a href="/app.html">Talk to the hotline</a>
+      <a href="/trending.html">Trending</a>
+      <a href="/registry.html">Pools and circles</a>
+      <a href="/how.html">How it works</a>
+      <a href="/register.html">Add yours</a>
+    </nav>
+    <nav class="foot-col"><h4>Project</h4>
+      <a href="https://github.com/0xAceBit/circle-hotline" target="_blank" rel="noopener">GitHub repository</a>
+      <a href="/api/health">Service health</a>
+      <a href="/api/ready">Readiness checklist</a>
+    </nav>
+    <nav class="foot-col"><h4>Legal</h4>
+      <a href="/terms.html">Terms of use</a>
+      <a href="/privacy.html">Privacy policy</a>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 Circle Hotline</span>
+    <span>Read-only by design · Preview data always labelled · Numbers read live or spoken as unknown</span>
+  </div>
+</div></footer>
+<script src="/app.js"></script>
+</body>
+</html>
