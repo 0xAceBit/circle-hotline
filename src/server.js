@@ -14,6 +14,7 @@ import { createTools, answerDeterministic, answerWithLlm, llmEngineName } from "
 import { conversationRelayTwiml } from "./voice/twiml.js";
 import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
 import { CallLog } from "./voice/call-log.js";
+import { fetchBlockchainJobs } from "./jobs.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const store = new RegistryStore();
@@ -90,6 +91,7 @@ const server = createServer(async (req, res) => {
       "/app": ["app.html", "text/html; charset=utf-8"],
       "/trending": ["trending.html", "text/html; charset=utf-8"],
       "/registry": ["registry.html", "text/html; charset=utf-8"],
+      "/jobs": ["jobs.html", "text/html; charset=utf-8"],
       "/how": ["how.html", "text/html; charset=utf-8"],
       "/register": ["register.html", "text/html; charset=utf-8"],
       "/styles.css": ["styles.css", "text/css; charset=utf-8"],
@@ -140,6 +142,13 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/circles") {
       return sendJson(res, 200, { circles: await enrichAll(registry.list()) });
+    }
+    if (url.pathname === "/api/jobs") {
+      try {
+        return sendJson(res, 200, await fetchBlockchainJobs({ limit: 25 }));
+      } catch (error) {
+        return sendJson(res, 502, { error: `Jobs feed unreachable: ${error.message}`, jobs: [] });
+      }
     }
     if (url.pathname === "/api/trending") {
       const ranked = rankTrending(await enrichAll(registry.list()));

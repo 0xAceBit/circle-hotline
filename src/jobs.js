@@ -1,0 +1,115 @@
+/**
+ * Blockchain job-opening tracker.
+ *
+ * Source: Himalayas public jobs API (no key), searched for blockchain,
+ * crypto, web3 and solidity, filtered to listings whose title or categories
+ * actually say so, deduped, newest first. Attribution stays on every
+ * surface: listings link back to Himalayas.
+ *
+ * Tracking: when DATABASE_URL is set (Neon free Postgres, same database as
+ * the registry), every listing seen is recorded with its first-seen time,
+ * so the platform can honestly mark openings as new. Without a database,
+ * new means published in the last 7 days.
+ */
+const QUERIES = ["blockchain", "crypto", "web3", "solidity"];
+const KEYWORDS = ["blockchain", "crypto", "web3", "solidity", "defi", "ethereum", "solana", "smart contract", "token"];
+const CACHE_MS = 30 * 60 * 1000;
+let cache = { at: 0, jobs: null };
+
+export function normaliseJob(raw) {
+  return {
+    id: raw.guid || raw.applicationLink,
+    title: raw.title,
+    company: raw.companyName,
+    employmentType: raw.employmentType ?? null,
+    seniority: raw.seniority ?? null,
+    minSalary: raw.minSalary ?? null,
+    maxSalary: raw.maxSalary ?? null,
+    currency: raw.currency ?? "USD",
+    salaryPeriod: raw.salaryPeriod ?? "annual",
+    locationRestrictions: raw.locationRestrictions ?? [],
+    categories: raw.categories ?? [],
+    publishedAt: raw.pubDate ? new Date(raw.pubDate * 1000).toISOString() : null,
+    expiresAt: raw.expiryDate ? new Date(raw.expiryDate * 1000).toISOString() : null,
+    url: raw.applicationLink || raw.guid,
+    source: "Himalayas",
+  };
+}
+
+export function isBlockchainJob(raw) {
+  const haystack = `${raw.title ?? ""} ${(raw.categories ?? []).join(" ")} ${(raw.parentCategories ?? []).join(" ")}`.toLowerCase();
+  return KEYWORDS.some((k) => haystack.includes(k));
+}
+
+async function markSeen(jobs) {
+  if (!process.env.DATABASE_URL || !jobs.length) {
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    return jobs.map((j) => ({ ...j, isNew: j.publishedAt ? Date.parse(j.publishedAt) > weekAgo : false, firstSeenAt: null }));
+  }
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(process.env.DATABASE_URL);
+    await sql`CREATE TABLE IF NOT EXISTS job_listings_seen (
+      id TEXT PRIMARY KEY,
+      title TEXT,
+      company TEXT,
+      first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+    const out = [];
+    for (const job of jobs) {
+      const rows = await sql`INSERT INTO job_listings_seen (id, title, company)
+        VALUES (${job.id}, ${job.title}, ${job.company})
+        ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title
+        RETURNING first_seen_at, (xmax = 0) AS inserted`;
+      const firstSeenAt = rows[0]?.first_seen_at ?? null;
+      out.push({ ...job, isNew: rows[0]?.inserted === true, firstSeenAt });
+    }
+    return out;
+  } catch {
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    return jobs.map((j) => ({ ...j, isNew: j.publishedAt ? Date.parse(j.publishedAt) > weekAgo : false, firstSeenAt: null }));
+  }
+}
+
+export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}) {
+  if (cache.jobs && Date.now() - cache.at < CACHE_MS) {
+    return { jobs: cache.jobs.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: true };
+  }
+  const byId = new Map();
+  for (const q of QUERIES) {
+    const res = await fetchImpl(`https://himalayas.app/jobs/api/search?q=${q}&limit=50`, {
+      headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+    });
+    if (!res.ok) continue;
+    const data = await res.json();
+    for (const raw of data.jobs ?? []) {
+      if (!isBlockchainJob(raw)) continue;
+      const job = normaliseJob(raw);
+      const dedupeKey = `${job.title?.toLowerCase()}|${job.company?.toLowerCase()}`;
+      if (job.id && job.title && !byId.has(job.id) && ![...byId.values()].some((j) => `${j.title?.toLowerCase()}|${j.company?.toLowerCase()}` === dedupeKey)) byId.set(job.id, job);
+    }
+  }
+  const sorted = [...byId.values()].sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
+  const tracked = await markSeen(sorted);
+  cache = { at: Date.now(), jobs: tracked };
+  return { jobs: tracked.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: false };
+}
+
+export function speakJobs(result, limit = 5) {
+  const jobs = result.jobs.slice(0, limit);
+  if (!jobs.length) return "I could not read any blockchain job openings just now, so I will not invent any. Try again in a few minutes, or open the jobs page on the website.";
+  const fresh = result.jobs.filter((j) => j.isNew).length;
+  const lines = jobs.map((j, i) => {
+    const salary = j.minSalary && j.maxSalary
+      ? `, paying $${Number(j.minSalary).toLocaleString("en-US")} to $${Number(j.maxSalary).toLocaleString("en-US")} a year`
+      : "";
+    const where = j.locationRestrictions.length === 0
+      ? ", remote with no country restriction listed"
+      : j.locationRestrictions.length <= 3
+        ? `, restricted to ${j.locationRestrictions.join(", ")}`
+        : `, open in ${j.locationRestrictions.length} countries, so check the listing for yours`;
+    const when = j.publishedAt ? `, posted ${j.publishedAt.slice(0, 10)}` : "";
+    return `${i + 1}. ${j.title} at ${j.company}${salary}${where}${when}${j.isNew ? ", new since we last tracked" : ""}.`;
+  });
+  return `Here are the newest blockchain job openings I am tracking, from Himalayas. ${fresh ? `${fresh} of the tracked listings are new. ` : ""}${lines.join(" ")} Applying happens off the call: open the jobs page at circle-hotline.onrender.com and tap through to the listing. Want me to read more openings, or go back to pools and circles?`;
+}

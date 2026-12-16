@@ -79,6 +79,20 @@ async function load(){
   }
 }
 load();
+if($("#job-grid")) fetch("/api/jobs").then(r=>r.json()).then(({jobs,source})=>{
+  $("#job-grid").innerHTML = jobs.length ? jobs.map(j=>`
+    <article class="card circle-card">
+      <div class="top"><div><p class="chain">${esc(j.company)}${j.employmentType ? " · " + esc(j.employmentType) : ""}</p><h3>${esc(j.title)}</h3></div>
+      <span class="badge ${j.isNew ? "live" : ""}">${j.isNew ? "new" : "tracked"}</span></div>
+      <ul class="note-list">${[
+        j.minSalary && j.maxSalary ? `Pay: ${money(j.minSalary)} to ${money(j.maxSalary)} a year` : "Pay not listed",
+        j.locationRestrictions?.length ? `Open in ${j.locationRestrictions.length} countr${j.locationRestrictions.length===1?"y":"ies"}: ${j.locationRestrictions.slice(0,6).join(", ")}${j.locationRestrictions.length>6?" and more":""}` : "Remote, no country restriction listed",
+        j.publishedAt ? `Posted ${j.publishedAt.slice(0,10)}` : null,
+        `Source: ${source}`,
+      ].filter(Boolean).map(item=>`<li>${esc(item)}</li>`).join("")}</ul>
+      <p style="margin-top:12px"><a href="${esc(j.url)}" target="_blank" rel="noopener">View and apply on Himalayas</a></p>
+    </article>`).join("") : "<p>No tracked openings right now. Refresh in a few minutes.</p>";
+}).catch(()=>{ $("#job-grid").innerHTML = "<p>Could not read the jobs feed. Refresh in a moment.</p>"; });
 fetch("/api/calls").then(r=>r.json()).then(({calls})=>{
   if(!calls?.length) return;
   if(!$("#call-list")) return;

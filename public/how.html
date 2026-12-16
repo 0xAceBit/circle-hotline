@@ -23,7 +23,7 @@
 <body>
 <header><div class="wrap nav">
   <a class="brand" href="/" style="color:inherit"><img class="mark-img" src="/logo.png" alt="Circle Hotline logo" width="38" height="38"> Circle Hotline</a>
-  <nav><a href="/app">App</a><a href="/trending">Trending</a><a href="/registry">Pools and circles</a><a href="/how" class="active">How it works</a><a href="/register">Add yours</a></nav>
+  <nav><a href="/app">App</a><a href="/trending">Trending</a><a href="/registry">Pools and circles</a><a href="/jobs">Blockchain jobs</a><a href="/how" class="active">How it works</a><a href="/register">Add yours</a></nav>
   <span class="pill" id="health-pill">Checking live registry…</span>
 </div></header>
 <main class="wrap">
@@ -37,16 +37,17 @@
       <div class="arch">
         <div class="node"><b>Caller</b><span>any phone, anywhere</span></div><span class="arrow">→</span>
         <div class="node"><b>Twilio number</b><span>ConversationRelay: speech, interruptions, turn-taking</span></div><span class="arrow">→</span>
-        <div class="node"><b>Agent brain</b><span>Claude with four tools, deterministic fallback</span></div><span class="arrow">→</span>
+        <div class="node"><b>Agent brain</b><span>Agent with five tools, deterministic fallback</span></div><span class="arrow">→</span>
         <div class="node"><b>Registry + adapters</b><span>one interface, one adapter per protocol</span></div><span class="arrow">→</span>
         <div class="node"><b>Chains</b><span>BNB Chain + Base Sepolia, both live</span></div>
       </div>
     </div>
     <div class="steps">
-      <div class="card step"><p class="n">01 · Tools</p><h3>Four questions, answered well</h3><p><code>listTrendingCircles</code>, <code>getCircleStatus</code>, <code>getMyTurn</code> and <code>compareCircles</code>. Each one reads live state; none of them can move money.</p></div>
+      <div class="card step"><p class="n">01 · Tools</p><h3>Five questions, answered well</h3><p><code>listTrendingCircles</code>, <code>getCircleStatus</code>, <code>getMyTurn</code>, <code>compareCircles</code> and <code>listBlockchainJobs</code>. Each one reads live state; none of them can move money.</p></div>
       <div class="card step"><p class="n">02 · Safety</p><h3>Read-only, structurally</h3><p>The chain layer can only call <code>eth_call</code>, <code>eth_getCode</code> and <code>eth_blockNumber</code>. There is no signing path in the codebase to abuse.</p></div>
       <div class="card step"><p class="n">03 · Honesty</p><h3>Unknown stays unknown</h3><p>Missing members, a failed RPC read, an unverified adapter: the agent says so plainly instead of filling the silence with a plausible number.</p></div>
-      <div class="card step"><p class="n">04 · Reach</p><h3>For savers, not just wallets</h3><p>The person who runs a market-stall ajo can call a number long before they install an app. Voice is the interface they already trust.</p></div>
+      <div class="card step"><p class="n">04 · Jobs</p><h3>Blockchain openings, tracked</h3><p>The platform tracks new blockchain job openings from the Himalayas feed, marks what is new, and the agent reads the latest roles on the call: title, company, pay when listed, and where you can apply from. <a href="/jobs">See the tracked openings</a>.</p></div>
+      <div class="card step"><p class="n">05 · Reach</p><h3>For savers, not just wallets</h3><p>The person who runs a market-stall ajo can call a number long before they install an app. Voice is the interface they already trust.</p></div>
     </div>
   </section>
 </main>
@@ -60,6 +61,7 @@
       <a href="/app">Talk to the hotline</a>
       <a href="/trending">Trending</a>
       <a href="/registry">Pools and circles</a>
+      <a href="/jobs">Blockchain jobs</a>
       <a href="/how">How it works</a>
       <a href="/register">Add yours</a>
     </nav>

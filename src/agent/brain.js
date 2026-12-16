@@ -1,9 +1,10 @@
 import { rankTrending, explainRanking } from "../registry/trending.js";
+import { fetchBlockchainJobs, speakJobs } from "../jobs.js";
 
 /**
  * The agent brain. Two engines, one tool surface:
  *  - OpenAI when OPENAI_API_KEY is set, else Claude when
- *    ANTHROPIC_API_KEY is set, both with the four tools below.
+ *    ANTHROPIC_API_KEY is set, both with the five tools below.
  *  - A deterministic engine with the same tools, so the call flow, the web
  *    simulator and the tests all work with no keys and no spend.
  * Both are read-only. Money never moves by voice, and the agent never asks
@@ -32,6 +33,11 @@ export const TOOLS = [
     name: "getMyTurn",
     description: "Explain when a member's turn comes in a circle, given their position in the rotation. Explains the maths honestly when the position or round length is unknown.",
     input_schema: { type: "object", properties: { name: { type: "string" }, position: { type: "number", description: "Caller's position in the rotation, 1-based" } }, required: ["name"] },
+  },
+  {
+    name: "listBlockchainJobs",
+    description: "List the newest tracked blockchain, crypto and web3 job openings: title, company, pay when listed, location restrictions, posted date, and whether the opening is new since tracking. Source is the Himalayas feed. Applying happens off the call on the jobs page.",
+    input_schema: { type: "object", properties: { limit: { type: "number", description: "How many openings to return, default 5" } } },
   },
   {
     name: "compareCircles",
@@ -78,6 +84,9 @@ export function createTools(registry, enrichAll) {
         approxDaysAway: roundsAway * circle.roundLengthDays,
         note: "Approximate, based on the round length. The circle contract is the source of truth.",
       };
+    },
+    async listBlockchainJobs({ limit = 5 } = {}) {
+      return fetchBlockchainJobs({ limit: Math.max(limit, 10) });
     },
     async compareCircles({ a, b } = {}) {
       const all = await circles();
@@ -171,6 +180,13 @@ export async function answerDeterministic(tools, registry, text) {
   if (SAFETY.test(q)) {
     return "This hotline is read-only, so money never moves on a call, and I will never ask for a seed phrase, a private key or a password. I can read a circle's live state and explain the joining step, which you then do in the circle's own app.";
   }
+  if (/\b(jobs?|hiring|openings?|vacanc\w*|roles? (open|available)|work in (crypto|web3|blockchain))\b/.test(lower) && /\b(blockchain|crypto|web3|job|hiring|opening|vacanc|role|work)\b/.test(lower)) {
+    try {
+      return speakJobs(await tools.listBlockchainJobs({ limit: 5 }), 5);
+    } catch {
+      return "I could not read the blockchain jobs feed just now, so I will not invent openings. Try again in a few minutes, or open the jobs page on the website.";
+    }
+  }
   if (/\b(add|register|list)\b.*\b(pool|circle|contract|app|vault)\b|\bbring my\b/.test(lower)) {
     return "Two doors in. If you run a savings pool that answers ERC-4626, register it on the web front door and it goes live immediately through the generic adapter, size read from chain on every call. If you run a savings circle, register its contract and it joins verified but adapter-pending until your protocol adapter is checked, because circles have no common standard. Either way your savers get a number that answers with live numbers, and joining still happens in your own app.";
   }
@@ -232,7 +248,7 @@ export async function answerDeterministic(tools, registry, text) {
   if (/\b(hello|hi|hey)\b/.test(lower)) {
     return "Welcome to the Circle Hotline. I read live savings-circle state from the chain. Ask me what circles are hot right now, or name one, like Torntine.";
   }
-  return "I can do four things well: list trending circles, read one circle's live status, work out when your turn comes, and compare two circles. Try: what circles are hot right now?";
+  return "I can do five things well: list trending circles, read one circle's live status, work out when your turn comes, compare two circles, and read the newest tracked blockchain job openings. Try: what circles are hot right now, or what blockchain jobs are open?";
 }
 
 /* ---------- Claude engine (optional, key-gated) ---------- */
