@@ -10,7 +10,7 @@ import { rankTrending, explainRanking, TRENDING_WEIGHTS } from "./registry/trend
 import { enrichAll } from "./adapters/index.js";
 import { verifyContract } from "./adapters/generic.js";
 import { probeErc4626 } from "./adapters/erc4626.js";
-import { createTools, answerDeterministic, answerWithClaude } from "./agent/brain.js";
+import { createTools, answerDeterministic, answerWithLlm, llmEngineName } from "./agent/brain.js";
 import { conversationRelayTwiml } from "./voice/twiml.js";
 import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
 import { CallLog } from "./voice/call-log.js";
@@ -55,8 +55,8 @@ async function readJson(req) {
 
 async function answer(history, text) {
   try {
-    const claude = await answerWithClaude(tools, history, text);
-    if (claude) return { reply: claude, engine: "claude" };
+    const llm = await answerWithLlm(tools, history, text);
+    if (llm) return llm;
   } catch {
     // Fall through to the deterministic engine: a phone call must never
     // die because a model API hiccuped.
@@ -66,7 +66,7 @@ async function answer(history, text) {
 
 function configStatus() {
   return {
-    claudeEngine: Boolean(process.env.ANTHROPIC_API_KEY),
+    llmEngine: llmEngineName(),
     twilioCredentials: Boolean(
       process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER,
     ),
@@ -107,7 +107,7 @@ const server = createServer(async (req, res) => {
         ok: true,
         service: "circle-hotline",
         circles: registry.list().length,
-        engine: process.env.ANTHROPIC_API_KEY ? "claude+deterministic-fallback" : "deterministic",
+        engine: llmEngineName() ? `${llmEngineName()}+deterministic-fallback` : "deterministic",
         time: new Date().toISOString(),
       });
     }
@@ -120,7 +120,7 @@ const server = createServer(async (req, res) => {
         missingForLiveCall: [
           ...(config.twilioCredentials ? [] : ["Twilio account SID, auth token and phone number"]),
           ...(config.publicHost ? [] : ["PUBLIC_HOST set to the deployed hostname"]),
-          ...(config.claudeEngine ? [] : ["ANTHROPIC_API_KEY (optional, deterministic engine answers without it)"]),
+          ...(config.llmEngine ? [] : ["OPENAI_API_KEY or ANTHROPIC_API_KEY (optional, deterministic engine answers without one)"]),
         ],
       });
     }

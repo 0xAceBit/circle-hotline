@@ -10,6 +10,10 @@ services:
     envVars:
       - key: PUBLIC_HOST
         sync: false # set to the deployed hostname, e.g. circle-hotline.onrender.com
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL

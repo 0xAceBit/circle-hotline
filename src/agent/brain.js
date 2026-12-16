@@ -2,7 +2,8 @@ import { rankTrending, explainRanking } from "../registry/trending.js";
 
 /**
  * The agent brain. Two engines, one tool surface:
- *  - Claude, when ANTHROPIC_API_KEY is set, with the four tools below.
+ *  - OpenAI when OPENAI_API_KEY is set, else Claude when
+ *    ANTHROPIC_API_KEY is set, both with the four tools below.
  *  - A deterministic engine with the same tools, so the call flow, the web
  *    simulator and the tests all work with no keys and no spend.
  * Both are read-only. Money never moves by voice, and the agent never asks
@@ -270,4 +271,64 @@ export async function answerWithClaude(tools, history, text) {
     messages.push({ role: "user", content: results });
   }
   return "That took too many lookups. Ask me one thing at a time and I will answer straight away.";
+}
+
+/* ---------- OpenAI engine (optional, key-gated) ---------- */
+export function llmEngineName() {
+  if (process.env.OPENAI_API_KEY) return "openai";
+  if (process.env.ANTHROPIC_API_KEY) return "claude";
+  return null;
+}
+
+export async function answerWithOpenAI(tools, history, text) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return null;
+  const openAiTools = TOOLS.map((t) => ({
+    type: "function",
+    function: { name: t.name, description: t.description, parameters: t.input_schema },
+  }));
+  const messages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...history,
+    { role: "user", content: text },
+  ];
+  for (let hop = 0; hop < 4; hop++) {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+        max_tokens: 600,
+        tools: openAiTools,
+        messages,
+      }),
+    });
+    if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+    const body = await res.json();
+    const message = body.choices?.[0]?.message;
+    if (!message) throw new Error("OpenAI returned no message");
+    const toolCalls = message.tool_calls ?? [];
+    if (!toolCalls.length) return (message.content ?? "").trim();
+    messages.push(message);
+    for (const call of toolCalls) {
+      let input = {};
+      try { input = JSON.parse(call.function.arguments ?? "{}"); } catch { /* empty input */ }
+      const result = await tools[call.function.name](input);
+      messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
+    }
+  }
+  return "That took too many lookups. Ask me one thing at a time and I will answer straight away.";
+}
+
+/* ---------- Unified LLM entry: OpenAI first, then Claude ---------- */
+export async function answerWithLlm(tools, history, text) {
+  const engine = llmEngineName();
+  if (!engine) return null;
+  const reply = engine === "openai"
+    ? await answerWithOpenAI(tools, history, text)
+    : await answerWithClaude(tools, history, text);
+  return reply ? { reply, engine } : null;
 }

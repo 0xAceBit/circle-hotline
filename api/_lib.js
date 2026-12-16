@@ -1,6 +1,6 @@
 import { RegistryStore } from "../src/registry/store.js";
 import { enrichAll } from "../src/adapters/index.js";
-import { createTools, answerDeterministic, answerWithClaude } from "../src/agent/brain.js";
+import { createTools, answerDeterministic, answerWithLlm, llmEngineName } from "../src/agent/brain.js";
 
 // Vercel serverless entry points. The web app and API run here; the Twilio
 // voice WebSocket needs the long-lived host (see docs/DEPLOY.md), because
@@ -14,4 +14,4 @@ export async function context() {
   }
   return cached;
 }
-export { enrichAll, answerDeterministic, answerWithClaude };
+export { enrichAll, answerDeterministic, answerWithLlm, llmEngineName };

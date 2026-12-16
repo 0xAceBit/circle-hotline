@@ -9,7 +9,7 @@ not fit; any small always-on container host does.
 2. Render dashboard → New → Blueprint → pick the repo. `render.yaml` creates
    the service with a 1 GB disk for registry persistence.
 3. Set `PUBLIC_HOST` to the deployed hostname (no scheme, no trailing slash).
-4. Set `ANTHROPIC_API_KEY`, and the three `TWILIO_*` values once the Twilio
+4. Set `OPENAI_API_KEY` (or `ANTHROPIC_API_KEY`), and the three `TWILIO_*` values once the Twilio
    account and promo code exist. `JUDGE_TRIGGER_TOKEN` is generated for you;
    read it from the Render env page and put it in the Devpost submission's
    private testing instructions, never in the public repo.
@@ -22,7 +22,7 @@ not fit; any small always-on container host does.
 docker build -t circle-hotline .
 docker run -p 3000:3000 -v circle-hotline-data:/data \
   -e PUBLIC_HOST=your-host.example.com \
-  -e ANTHROPIC_API_KEY=... \
+  -e OPENAI_API_KEY=... \
   -e TWILIO_ACCOUNT_SID=... -e TWILIO_AUTH_TOKEN=... -e TWILIO_PHONE_NUMBER=+1... \
   -e VALIDATE_TWILIO_SIGNATURE=true \
   -e JUDGE_TRIGGER_TOKEN=choose-a-long-random-token \
