@@ -102,6 +102,8 @@ const server = createServer(async (req, res) => {
       "/logo.png": ["logo.png", "image/png"],
       "/og.png": ["og.png", "image/png"],
       "/demo.mp4": ["demo.mp4", "video/mp4"],
+      "/demo-human.mp4": ["demo-human.mp4", "video/mp4"],
+      "/demo-poster.jpg": ["demo-poster.jpg", "image/jpeg"],
     };
     if (STATIC[url.pathname] && req.method === "GET") {
       const [file, type] = STATIC[url.pathname];
