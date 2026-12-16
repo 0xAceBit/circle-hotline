@@ -10,6 +10,8 @@ services:
     envVars:
       - key: PUBLIC_HOST
         sync: false # set to the deployed hostname, e.g. circle-hotline.onrender.com
+      - key: DATABASE_URL
+        sync: false # Neon free Postgres connection string; durable registry storage at $0
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL

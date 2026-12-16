@@ -128,6 +128,7 @@ const server = createServer(async (req, res) => {
       const config = configStatus();
       return sendJson(res, 200, {
         ready: true,
+        registryStorage: process.env.DATABASE_URL ? "postgres (durable)" : "file (ephemeral on free hosts, set DATABASE_URL for durable)",
         circles: registry.list().map((c) => ({ id: c.id, status: c.status, chain: c.chain })),
         config,
         missingForLiveCall: [

@@ -16,6 +16,16 @@ not fit; any small always-on container host does.
 5. Check `https://<host>/api/ready`: it lists exactly what is still missing
    for a live call.
 
+## Durable registry storage at $0
+
+User registrations must survive redeploys. On Render's free tier the file
+system resets, so set `DATABASE_URL` to a Neon free Postgres connection
+string (permanent free plan, no card, 1 GB per project, far beyond registry
+needs). Create a project at neon.tech, copy the connection string into the
+Render environment as `DATABASE_URL`, redeploy once. `/api/ready` then
+reports `registryStorage: postgres (durable)`. Without it, storage falls
+back to a JSON file, which is fine locally and on a paid disk.
+
 ## Option B: any Docker host
 
 ```bash
