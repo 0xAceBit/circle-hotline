@@ -101,16 +101,35 @@ export function normaliseWeb3CareerJob(raw) {
   };
 }
 
+// The unfiltered newest-first feed is dominated by senior engineering, security
+// and sales postings, so community, content, support and research openings get
+// pushed out of the visible window within days. Pull those tag slices alongside
+// the general feed and merge, so tracked openings cover more than engineering.
+const WEB3_CAREER_TAGS = ["community manager", "marketing", "customer support", "research", "moderator"];
+
+async function fetchWeb3CareerSlice(fetchImpl, token, tag) {
+  const tagParam = tag ? `&tag=${encodeURIComponent(tag)}` : "";
+  const limit = tag ? 20 : 50;
+  const res = await fetchImpl(`https://web3.career/api/v1?token=${encodeURIComponent(token)}&remote=true&limit=${limit}&show_description=false${tagParam}`, {
+    headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const items = Array.isArray(data) ? data.filter((x) => x && x.title) : (data.jobs ?? data.data ?? []);
+  return items.map(normaliseWeb3CareerJob).filter((j) => j.id && j.title && j.url);
+}
+
 async function fetchWeb3Career(fetchImpl) {
   const token = process.env.WEB3_CAREER_API_TOKEN;
   if (!token) return null;
-  const res = await fetchImpl(`https://web3.career/api/v1?token=${encodeURIComponent(token)}&remote=true&limit=50&show_description=false`, {
-    headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const items = Array.isArray(data) ? data.filter((x) => x && x.title) : (data.jobs ?? data.data ?? []);
-  const jobs = items.map(normaliseWeb3CareerJob).filter((j) => j.id && j.title && j.url);
+  const slices = await Promise.all(
+    [null, ...WEB3_CAREER_TAGS].map((tag) => fetchWeb3CareerSlice(fetchImpl, token, tag).catch(() => [])),
+  );
+  const byId = new Map();
+  for (const job of slices.flat()) {
+    if (!byId.has(job.id)) byId.set(job.id, job);
+  }
+  const jobs = [...byId.values()];
   return jobs.length ? jobs : null;
 }
 

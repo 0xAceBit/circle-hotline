@@ -145,7 +145,7 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/jobs") {
       try {
-        return sendJson(res, 200, await fetchBlockchainJobs({ limit: 25 }));
+        return sendJson(res, 200, await fetchBlockchainJobs({ limit: 60 }));
       } catch (error) {
         return sendJson(res, 502, { error: `Jobs feed unreachable: ${error.message}`, jobs: [] });
       }
