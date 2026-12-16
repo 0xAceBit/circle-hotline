@@ -1,4 +1,9 @@
 {
-  "cleanUrls": true,
-  "trailingSlash": false
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://circle-hotline.onrender.com/$1",
+      "permanent": false
+    }
+  ]
 }
