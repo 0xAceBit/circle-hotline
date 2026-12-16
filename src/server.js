@@ -87,16 +87,15 @@ const server = createServer(async (req, res) => {
   try {
     const STATIC = {
       "/": ["index.html", "text/html; charset=utf-8"],
-      "/index.html": ["index.html", "text/html; charset=utf-8"],
-      "/app.html": ["app.html", "text/html; charset=utf-8"],
-      "/trending.html": ["trending.html", "text/html; charset=utf-8"],
-      "/registry.html": ["registry.html", "text/html; charset=utf-8"],
-      "/how.html": ["how.html", "text/html; charset=utf-8"],
-      "/register.html": ["register.html", "text/html; charset=utf-8"],
+      "/app": ["app.html", "text/html; charset=utf-8"],
+      "/trending": ["trending.html", "text/html; charset=utf-8"],
+      "/registry": ["registry.html", "text/html; charset=utf-8"],
+      "/how": ["how.html", "text/html; charset=utf-8"],
+      "/register": ["register.html", "text/html; charset=utf-8"],
       "/styles.css": ["styles.css", "text/css; charset=utf-8"],
       "/app.js": ["app.js", "text/javascript; charset=utf-8"],
-      "/terms.html": ["terms.html", "text/html; charset=utf-8"],
-      "/privacy.html": ["privacy.html", "text/html; charset=utf-8"],
+      "/terms": ["terms.html", "text/html; charset=utf-8"],
+      "/privacy": ["privacy.html", "text/html; charset=utf-8"],
       "/favicon.png": ["favicon.png", "image/png"],
       "/apple-touch-icon.png": ["apple-touch-icon.png", "image/png"],
       "/logo.png": ["logo.png", "image/png"],
@@ -105,6 +104,11 @@ const server = createServer(async (req, res) => {
       "/demo-human.mp4": ["demo-human.mp4", "video/mp4"],
       "/demo-poster.jpg": ["demo-poster.jpg", "image/jpeg"],
     };
+    if (req.method === "GET" && url.pathname.endsWith(".html")) {
+      const clean = url.pathname === "/index.html" ? "/" : url.pathname.slice(0, -5);
+      res.writeHead(301, { location: clean });
+      return res.end();
+    }
     if (STATIC[url.pathname] && req.method === "GET") {
       const [file, type] = STATIC[url.pathname];
       const body = await readFile(join(root, "public", file));
