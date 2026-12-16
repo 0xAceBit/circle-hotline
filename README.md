@@ -1,5 +1,7 @@
 # Circle Hotline
 
+<img src="public/logo.png" alt="Circle Hotline logo" width="96">
+
 **One phone number for every rotating savings circle on every chain.**
 
 Ajo, susu, chama, tontine: rotating savings circles are a trillion-dollar
