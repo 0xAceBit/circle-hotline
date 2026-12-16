@@ -260,7 +260,7 @@ export async function answerWithClaude(tools, history, text) {
     const body = await res.json();
     const toolUses = (body.content ?? []).filter((b) => b.type === "tool_use");
     if (!toolUses.length) {
-      return (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join(" ").replace(/\*\*|__/g, "").trim();
+      return (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join(" ").replace(/\*\*|__/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
     }
     messages.push({ role: "assistant", content: body.content });
     const results = [];
@@ -311,7 +311,7 @@ export async function answerWithOpenAI(tools, history, text) {
     const message = body.choices?.[0]?.message;
     if (!message) throw new Error("OpenAI returned no message");
     const toolCalls = message.tool_calls ?? [];
-    if (!toolCalls.length) return (message.content ?? "").replace(/\*\*|__/g, "").trim();
+    if (!toolCalls.length) return (message.content ?? "").replace(/\*\*|__/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
     messages.push(message);
     for (const call of toolCalls) {
       let input = {};
