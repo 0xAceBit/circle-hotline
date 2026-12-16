@@ -14,7 +14,7 @@
 const QUERIES = ["blockchain", "crypto", "web3", "solidity"];
 const KEYWORDS = ["blockchain", "crypto", "web3", "solidity", "defi", "ethereum", "solana", "smart contract", "token"];
 const CACHE_MS = 30 * 60 * 1000;
-let cache = { at: 0, jobs: null };
+let cache = { at: 0, jobs: null, source: null };
 
 export function normaliseJob(raw) {
   return {
@@ -74,10 +74,18 @@ async function markSeen(jobs) {
 export function normaliseWeb3CareerJob(raw) {
   const salaryMin = raw.salary_min ?? raw.salaryMin ?? null;
   const salaryMax = raw.salary_max ?? raw.salaryMax ?? null;
+  let title = raw.title ?? raw.job_title ?? null;
+  let company = raw.company ?? raw.company_name ?? raw.companyName ?? null;
+  if (!company && title && title.includes(" at ")) {
+    const idx = title.lastIndexOf(" at ");
+    company = title.slice(idx + 4).trim();
+    title = title.slice(0, idx).trim();
+  }
+  const rawDate = raw.date_epoch ? raw.date_epoch * 1000 : (raw.date ? Date.parse(raw.date) : null);
   return {
     id: raw.apply_url ?? raw.url ?? String(raw.id ?? ""),
-    title: raw.title ?? raw.job_title ?? null,
-    company: raw.company ?? raw.company_name ?? null,
+    title,
+    company,
     employmentType: raw.job_type ?? raw.employment_type ?? null,
     seniority: null,
     minSalary: salaryMin ? Number(salaryMin) : null,
@@ -86,7 +94,7 @@ export function normaliseWeb3CareerJob(raw) {
     salaryPeriod: "annual",
     locationRestrictions: raw.remote ? [] : (raw.location ? [raw.location] : []),
     categories: raw.tags ?? [],
-    publishedAt: raw.date_epoch ? new Date(raw.date_epoch * 1000).toISOString() : (raw.date ?? null),
+    publishedAt: rawDate && !Number.isNaN(rawDate) ? new Date(rawDate).toISOString() : null,
     expiresAt: null,
     url: raw.apply_url ?? raw.url,
     source: "web3.career",
@@ -108,13 +116,13 @@ async function fetchWeb3Career(fetchImpl) {
 
 export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}) {
   if (cache.jobs && Date.now() - cache.at < CACHE_MS) {
-    return { jobs: cache.jobs.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: true };
+    return { jobs: cache.jobs.slice(0, limit), source: cache.source ?? "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: true };
   }
   const web3Jobs = await fetchWeb3Career(fetchImpl).catch(() => null);
   if (web3Jobs) {
     const sorted = web3Jobs.sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
     const tracked = await markSeen(sorted);
-    cache = { at: Date.now(), jobs: tracked };
+    cache = { at: Date.now(), jobs: tracked, source: "web3.career" };
     return { jobs: tracked.slice(0, limit), source: "web3.career", fetchedAt: new Date(cache.at).toISOString(), cached: false };
   }
   const byId = new Map();
@@ -133,7 +141,7 @@ export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}
   }
   const sorted = [...byId.values()].sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
   const tracked = await markSeen(sorted);
-  cache = { at: Date.now(), jobs: tracked };
+  cache = { at: Date.now(), jobs: tracked, source: "Himalayas" };
   return { jobs: tracked.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: false };
 }
 
