@@ -90,7 +90,7 @@ if($("#job-grid")) fetch("/api/jobs").then(r=>r.json()).then(({jobs,source})=>{
         j.publishedAt ? `Posted ${j.publishedAt.slice(0,10)}` : null,
         `Source: ${source}`,
       ].filter(Boolean).map(item=>`<li>${esc(item)}</li>`).join("")}</ul>
-      <p style="margin-top:12px"><a href="${esc(j.url)}" target="_blank" rel="noopener">View and apply on Himalayas</a></p>
+      <p style="margin-top:12px"><a href="${esc(j.url)}" target="_blank" rel="noopener">View and apply</a></p>
     </article>`).join("") : "<p>No tracked openings right now. Refresh in a few minutes.</p>";
 }).catch(()=>{ $("#job-grid").innerHTML = "<p>Could not read the jobs feed. Refresh in a moment.</p>"; });
 fetch("/api/calls").then(r=>r.json()).then(({calls})=>{

@@ -31,5 +31,5 @@ test("spoken jobs carry digits, restrictions and the apply route", () => {
   assert.match(reply, /\$120,000 to \$180,000/);
   assert.match(reply, /no country restriction/);
   assert.match(reply, /jobs page/);
-  assert.match(reply, /Himalayas/);
+  assert.match(reply, /tracked feed/);
 });

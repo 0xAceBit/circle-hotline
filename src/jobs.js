@@ -71,9 +71,51 @@ async function markSeen(jobs) {
   }
 }
 
+export function normaliseWeb3CareerJob(raw) {
+  const salaryMin = raw.salary_min ?? raw.salaryMin ?? null;
+  const salaryMax = raw.salary_max ?? raw.salaryMax ?? null;
+  return {
+    id: raw.apply_url ?? raw.url ?? String(raw.id ?? ""),
+    title: raw.title ?? raw.job_title ?? null,
+    company: raw.company ?? raw.company_name ?? null,
+    employmentType: raw.job_type ?? raw.employment_type ?? null,
+    seniority: null,
+    minSalary: salaryMin ? Number(salaryMin) : null,
+    maxSalary: salaryMax ? Number(salaryMax) : null,
+    currency: "USD",
+    salaryPeriod: "annual",
+    locationRestrictions: raw.remote ? [] : (raw.location ? [raw.location] : []),
+    categories: raw.tags ?? [],
+    publishedAt: raw.date_epoch ? new Date(raw.date_epoch * 1000).toISOString() : (raw.date ?? null),
+    expiresAt: null,
+    url: raw.apply_url ?? raw.url,
+    source: "web3.career",
+  };
+}
+
+async function fetchWeb3Career(fetchImpl) {
+  const token = process.env.WEB3_CAREER_API_TOKEN;
+  if (!token) return null;
+  const res = await fetchImpl(`https://web3.career/api/v1?token=${encodeURIComponent(token)}&remote=true&limit=50&show_description=false`, {
+    headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const items = Array.isArray(data) ? data.filter((x) => x && x.title) : (data.jobs ?? data.data ?? []);
+  const jobs = items.map(normaliseWeb3CareerJob).filter((j) => j.id && j.title && j.url);
+  return jobs.length ? jobs : null;
+}
+
 export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}) {
   if (cache.jobs && Date.now() - cache.at < CACHE_MS) {
     return { jobs: cache.jobs.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: true };
+  }
+  const web3Jobs = await fetchWeb3Career(fetchImpl).catch(() => null);
+  if (web3Jobs) {
+    const sorted = web3Jobs.sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
+    const tracked = await markSeen(sorted);
+    cache = { at: Date.now(), jobs: tracked };
+    return { jobs: tracked.slice(0, limit), source: "web3.career", fetchedAt: new Date(cache.at).toISOString(), cached: false };
   }
   const byId = new Map();
   for (const q of QUERIES) {
@@ -111,5 +153,5 @@ export function speakJobs(result, limit = 5) {
     const when = j.publishedAt ? `, posted ${j.publishedAt.slice(0, 10)}` : "";
     return `${i + 1}. ${j.title} at ${j.company}${salary}${where}${when}${j.isNew ? ", new since we last tracked" : ""}.`;
   });
-  return `Here are the newest blockchain job openings I am tracking, from Himalayas. ${fresh ? `${fresh} of the tracked listings are new. ` : ""}${lines.join(" ")} Applying happens off the call: open the jobs page at circle-hotline.onrender.com and tap through to the listing. Want me to read more openings, or go back to pools and circles?`;
+  return `Here are the newest blockchain job openings I am tracking, from ${result.source ?? "the tracked feed"}. ${fresh ? `${fresh} of the tracked listings are new. ` : ""}${lines.join(" ")} Applying happens off the call: open the jobs page at circle-hotline.onrender.com and tap through to the listing. Want me to read more openings, or go back to pools and circles?`;
 }

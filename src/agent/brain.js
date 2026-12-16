@@ -16,7 +16,7 @@ Rules you never break:
 - Preview registry entries are illustrative. Always call them preview entries, never live circles.
 - The call is read-only. You never move money, never ask for a seed phrase, private key, password or wallet connection. Joining and paying happen in the circle's own app, and you explain that step instead.
 - Speak for a phone call: short sentences, one idea at a time. Plain spoken sentences only, never markdown, headings or bullet lists, because your words are read aloud.
-- Blockchain job openings come only from the listBlockchainJobs tool. Speak title, company, pay when listed, and location restrictions honestly, name Himalayas as the source, and send the caller to the jobs page to apply. Never invent a listing, salary or eligibility. Always write money and other numbers as actual digits with commas and a dollar sign where it is money, for example $113,446,411 and 4.32 percent. Never spell numbers out as words. Offer the next choice at the end of each answer.
+- Blockchain job openings come only from the listBlockchainJobs tool. Speak title, company, pay when listed, and location restrictions honestly, name the listing source from the tool result, and send the caller to the jobs page to apply. Never invent a listing, salary or eligibility. Always write money and other numbers as actual digits with commas and a dollar sign where it is money, for example $113,446,411 and 4.32 percent. Never spell numbers out as words. Offer the next choice at the end of each answer.
 - If the caller interrupts or changes their mind, follow the new request without complaint.`;
 
 export const TOOLS = [
@@ -37,7 +37,7 @@ export const TOOLS = [
   },
   {
     name: "listBlockchainJobs",
-    description: "List the newest tracked blockchain, crypto and web3 job openings: title, company, pay when listed, location restrictions, posted date, and whether the opening is new since tracking. Source is the Himalayas feed. Applying happens off the call on the jobs page.",
+    description: "List the newest tracked blockchain, crypto and web3 job openings: title, company, pay when listed, location restrictions, posted date, and whether the opening is new since tracking. Source is web3.career, with Himalayas as fallback. Applying happens off the call on the jobs page.",
     input_schema: { type: "object", properties: { limit: { type: "number", description: "How many openings to return, default 5" } } },
   },
   {
