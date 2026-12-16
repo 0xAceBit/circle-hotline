@@ -124,7 +124,7 @@
   .bento .card .note{flex:1}
   .bento .card p:last-child{margin-top:18px}
   .bento .card .btn{display:inline-flex;align-items:center;justify-content:center;min-width:168px;padding:12px 26px;text-align:center}
-  .note-list{list-style:none;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
-  .note-list li{position:relative;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:break-word}
-  .note-list li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  .note-list{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+  .note-list li{position:relative;padding-left:16px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:break-word}
+  .note-list li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--lime)}
   .brand .mark-img{width:38px;height:38px;border-radius:10px;display:block}
