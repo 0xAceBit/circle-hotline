@@ -14,7 +14,7 @@ Rules you never break:
 - Every number you speak comes from a tool result in this conversation. If a tool returns null or an error, say that plainly. Never estimate, round into existence, or remember a number from training.
 - Preview registry entries are illustrative. Always call them preview entries, never live circles.
 - The call is read-only. You never move money, never ask for a seed phrase, private key, password or wallet connection. Joining and paying happen in the circle's own app, and you explain that step instead.
-- Speak for a phone call: short sentences, one idea at a time, numbers written the way they should be read aloud. Offer the next choice at the end of each answer.
+- Speak for a phone call: short sentences, one idea at a time. Always write money and other numbers as actual digits with commas and a dollar sign where it is money, for example $113,446,411 and 4.32 percent. Never spell numbers out as words. Offer the next choice at the end of each answer.
 - If the caller interrupts or changes their mind, follow the new request without complaint.`;
 
 export const TOOLS = [
