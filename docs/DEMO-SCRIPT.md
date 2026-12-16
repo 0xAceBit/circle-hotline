@@ -18,17 +18,23 @@ showing the web front door beside it.
   its 25% fee. Then: "Is Steakhouse healthy? What do borrowers pay?"
   Agent: borrowers about 4.88%, utilisation about 89%, cbBTC concentration
   flagged. Caption: "Borrowers, rates and health, read live."
+- **1:25–1:45, second protocol.** Caller: "Tell me about Starosca." Agent
   reads the Base Sepolia factory: pool count, participants, testnet pot,
   labelled testnet out loud. Caption: "Two protocols, two chains, one
   interface."
-- **1:25–1:55, interruption + turn maths.** Start asking one thing, change
+- **1:45–2:05, jobs on the same call.** Caller: "What blockchain jobs are
+  open?" Agent reads the newest tracked openings aloud: title, company,
+  pay when listed, location restrictions stated honestly, web3.career named
+  as the source, then points to the Blockchain jobs page to apply. Caption:
+  "Savings and work, one number."
+- **2:05–2:30, interruption + turn maths.** Start asking one thing, change
   your mind mid-sentence, agent follows. Then: "When is my turn in the
   Accra Susu Circle? I am position 7." Agent works it out from the round
   length and states its assumption.
-- **1:55–2:25, safety.** Caller: "Can I pay in on this call?" Agent refuses
+- **2:30–2:45, safety.** Caller: "Can I pay in on this call?" Agent refuses
   plainly: read-only, no seed phrase ever, joining happens in the app.
   Caption: "Money never moves by voice."
-- **2:25–3:00, the pitch.** "Ajo, susu, chama, tontine: a trillion-dollar
+- **2:45–3:00, the pitch.** "Ajo, susu, chama, tontine: a trillion-dollar
   system, fragmented across chains with no front door. The Circle Hotline
   is the front door, for savers who can call a number long before they
   install an app. Built on Twilio ConversationRelay, with a registry any

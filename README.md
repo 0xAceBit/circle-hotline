@@ -21,11 +21,18 @@ Built for the **Twilio Voice AI Hackathon, Track 1: The Voice AI Agent**
 - **Voice pipe**: Twilio ConversationRelay over WebSocket (`/twiml`, `/ws`).
   Twilio handles speech recognition, text to speech, interruptions and
   turn-taking; this server only exchanges text.
-- **Agent brain with four tools**: `listTrendingCircles`, `getCircleStatus`,
-  `getMyTurn`, `compareCircles`. Claude drives them when
-  `ANTHROPIC_API_KEY` is set; a deterministic engine with the same tools
-  answers when it is not, so the whole flow demos with no keys and no spend,
-  and a model-API hiccup never kills a phone call.
+- **Agent brain with five tools**: `listTrendingCircles`, `getCircleStatus`,
+  `getMyTurn`, `compareCircles`, `listBlockchainJobs`. OpenAI drives them
+  by default with Claude as fallback; a deterministic engine with the same
+  tools answers when neither key is set, so the whole flow demos with no
+  keys and no spend, and a model-API hiccup never kills a phone call.
+- **Blockchain job tracking**: openings from the web3.career catalogue
+  (`WEB3_CAREER_API_TOKEN`; Himalayas public feed as automatic fallback)
+  are recorded with first-seen times in the durable registry database, so
+  "new" means genuinely new since tracking. The Blockchain jobs page at
+  `/jobs` shows pay when listed, location restrictions and apply links with
+  the attribution web3.career requires, and the agent reads the newest
+  openings aloud on the call, naming the source.
 - **Registry + adapter architecture**: one small circle interface, one
   adapter per protocol. Any circle plugs in by registering its chain,
   contract and adapter. That is the platform story, instead of a false
@@ -111,6 +118,7 @@ the public RPC defaults.
 | `GET /api/circles` | Registry, live-enriched |
 | `GET /api/circles/:id` | One circle, live-enriched |
 | `GET /api/trending` | Ranking with weights, signals and explanation |
+| `GET /api/jobs` | Tracked blockchain job openings, source named |
 | `POST /api/ask` | `{ text, history? }` → agent reply (same brain as voice) |
 | `POST /api/register` | Verifies the contract on chain, persists the circle (201) |
 | `GET /api/ready` | Readiness checklist: what is still missing for a live call |

@@ -33,12 +33,19 @@ is verified. Trending is measured
 weighting and a spoken explanation. Preview registry entries are labelled
 preview on every surface, including out loud. Unknown values are spoken as
 unknown. The call is read-only; joining and paying happen in each circle's
-own app.
+own app. The same call also tracks blockchain job openings: ask "what
+blockchain jobs are open?" and the agent reads the newest listings aloud
+(title, company, pay when listed, location restrictions stated honestly,
+source named) from the web3.career catalogue, with Himalayas as automatic
+fallback. Openings are recorded with first-seen times in the same durable
+database as the registry, so "new" means genuinely new since tracking, and
+the Blockchain jobs page carries the apply links.
 
 ## How we built it
 Twilio ConversationRelay for speech, interruptions and turn-taking; a Node
-WebSocket server; Claude with four tools (listTrendingCircles,
-getCircleStatus, getMyTurn, compareCircles) and a deterministic fallback
+WebSocket server; an LLM engine (OpenAI by default, Claude fallback) with
+five tools (listTrendingCircles, getCircleStatus, getMyTurn,
+compareCircles, listBlockchainJobs) and a deterministic fallback
 engine with the same tools so a model hiccup never kills a call; a registry
 plus adapter architecture (one circle interface, one adapter per protocol,
 contract-existence verification before anything is spoken as live); minimal
@@ -56,10 +63,11 @@ amounts are labelled testnet in speech.
 
 ## Accomplishments
 Four live adapters on three chains, borrower and health reads, an open
-registry with verification tiers, a measured trending ranking that explains
-itself, barge-in handled by ConversationRelay, signature-validated webhooks,
-a token-gated judge call trigger, and a test suite covering the agent's
-safety refusal.
+registry with verification tiers backed by durable Postgres storage that
+survives redeploys, blockchain job tracking read aloud on the call, a
+measured trending ranking that explains itself, barge-in handled by
+ConversationRelay, signature-validated webhooks, a token-gated judge call
+trigger, and a test suite covering the agent's safety refusal.
 
 ## What we learned
 Voice is the right interface for informal finance, and honesty is a feature
@@ -67,11 +75,13 @@ callers can hear: an agent that says "that read just failed, so I will not
 guess" earns more trust than one that always has a number.
 
 ## What's next
-More adapters (Solana and Celo circles are documented as next), persisted
-registrations behind adapter verification, and a mainnet second protocol so
-both live reads carry real value.
+More adapters (Solana and Celo circles are documented as next), a mainnet
+second protocol so both live circle reads carry real value, and a callback
+model so savers in countries without a local number are not paying
+international rates to reach the hotline.
 
 ## Testing instructions for judges
 Call [NUMBER]. Or use the hosted trigger in the private instructions to
-receive a call. The web front door at [URL] runs the same agent if you
-prefer to type.
+receive a call. The web front door at https://circle-hotline.onrender.com
+runs the same agent if you prefer to type, and the Blockchain jobs page
+there shows the tracked openings the agent reads on the call.
