@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isBlockchainJob, normaliseJob, speakJobs } from "../src/jobs.js";
+import { isBlockchainJob, normaliseJob, speakJobs, WEB3_CAREER_TAGS } from "../src/jobs.js";
+
+test("feed slices cover every tracked fit area", () => {
+  for (const tag of ["community manager", "marketing", "customer support", "research", "moderator", "ai", "junior", "entry level"]) {
+    assert.ok(WEB3_CAREER_TAGS.includes(tag), `missing slice: ${tag}`);
+  }
+});
 
 test("blockchain filter keeps real listings, drops noise", () => {
   assert.equal(isBlockchainJob({ title: "Senior Blockchain Engineer", categories: ["Engineering"] }), true);

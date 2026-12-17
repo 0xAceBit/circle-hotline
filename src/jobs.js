@@ -105,7 +105,9 @@ export function normaliseWeb3CareerJob(raw) {
 // and sales postings, so community, content, support and research openings get
 // pushed out of the visible window within days. Pull those tag slices alongside
 // the general feed and merge, so tracked openings cover more than engineering.
-const WEB3_CAREER_TAGS = ["community manager", "marketing", "customer support", "research", "moderator"];
+// AI and junior/entry-level slices were added 16 Dec 2026 when those became
+// tracked fit areas, for the same reason.
+export const WEB3_CAREER_TAGS = ["community manager", "marketing", "customer support", "research", "moderator", "ai", "junior", "entry level"];
 
 async function fetchWeb3CareerSlice(fetchImpl, token, tag) {
   const tagParam = tag ? `&tag=${encodeURIComponent(tag)}` : "";
@@ -125,11 +127,19 @@ async function fetchWeb3Career(fetchImpl) {
   const slices = await Promise.all(
     [null, ...WEB3_CAREER_TAGS].map((tag) => fetchWeb3CareerSlice(fetchImpl, token, tag).catch(() => [])),
   );
-  const byId = new Map();
-  for (const job of slices.flat()) {
-    if (!byId.has(job.id)) byId.set(job.id, job);
+  // Dedupe by id and by title+company: the same role reposted under several
+  // apply links (seen 16 Dec 2026: one title eight times) otherwise eats the
+  // visible window. Newest copy wins.
+  const byKey = new Map();
+  const newestFirst = slices.flat().sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
+  for (const job of newestFirst) {
+    const titleKey = `${job.title?.toLowerCase()}|${job.company?.toLowerCase()}`;
+    if (!byKey.has(job.id) && !byKey.has(titleKey)) {
+      byKey.set(job.id, job);
+      byKey.set(titleKey, job);
+    }
   }
-  const jobs = [...byId.values()];
+  const jobs = [...new Set(byKey.values())];
   return jobs.length ? jobs : null;
 }
 
