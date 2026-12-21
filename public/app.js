@@ -257,3 +257,23 @@ fetch("/api/auth/me").then(r => r.json()).then(data => {
   refreshMemberUI();
   if(member.user) load();
 }).catch(() => refreshMemberUI());
+
+/* landing demo sound: browsers only autoplay muted, so one tap unmutes
+   and restarts the voice line from the top */
+const demoVideo = $("#demo-video");
+const demoSound = $("#demo-sound");
+if(demoVideo && demoSound){
+  demoSound.addEventListener("click", () => {
+    if(demoVideo.muted){
+      demoVideo.muted = false;
+      demoVideo.currentTime = 0;
+      demoVideo.play();
+      demoSound.textContent = "Sound on · tap to mute";
+      demoSound.setAttribute("aria-pressed", "true");
+    } else {
+      demoVideo.muted = true;
+      demoSound.textContent = "Tap for sound";
+      demoSound.setAttribute("aria-pressed", "false");
+    }
+  });
+}
