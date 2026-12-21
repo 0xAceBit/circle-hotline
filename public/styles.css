@@ -128,3 +128,25 @@
   .note-list li{position:relative;padding-left:16px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:break-word}
   .note-list li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--lime)}
   .brand .mark-img{width:38px;height:38px;border-radius:10px;display:block}
+
+/* members: benefit-framed sign-in, member line bar, card actions */
+.btn.small{padding:8px 16px;font-size:13.5px}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.member-bar{background:linear-gradient(90deg,rgba(200,241,105,.14),rgba(95,212,196,.10));border-bottom:1px solid var(--line);font-size:14px}
+.member-bar-inner{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.member-bar b{color:var(--lime);font-family:var(--mono);letter-spacing:.02em}
+.member-meta{color:var(--muted)}
+.member-meta button{background:none;border:0;color:var(--cream-dim);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.auth-backdrop{position:fixed;inset:0;z-index:50;background:rgba(5,8,6,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px}
+.auth-backdrop[hidden]{display:none}
+.auth-card{position:relative;width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:30px;box-shadow:0 40px 90px rgba(0,0,0,.55)}
+.auth-card h3{font-family:var(--serif);font-weight:400;font-size:30px;margin:8px 0 10px}
+.auth-benefit{color:var(--cream-dim);font-size:14.5px;margin-bottom:18px}
+.auth-card form{display:flex;flex-direction:column;gap:12px}
+.auth-card label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.auth-card input{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--cream);font-size:15px;width:100%}
+.auth-card input:focus{border-color:var(--lime);outline:none}
+.auth-close{position:absolute;top:14px;right:16px;background:none;border:0;color:var(--muted);font-size:24px;cursor:pointer;line-height:1}
+.auth-error{color:var(--coral);font-size:13.5px;min-height:1em}
+.auth-switch{margin-top:16px;font-size:14px;color:var(--cream-dim)}
+.auth-fine{margin-top:12px;font-size:12px;color:var(--muted)}

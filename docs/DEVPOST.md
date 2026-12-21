@@ -81,7 +81,12 @@ model so savers in countries without a local number are not paying
 international rates to reach the hotline.
 
 ## Testing instructions for judges
-Call [NUMBER]. Or use the hosted trigger in the private instructions to
-receive a call. The web front door at https://circle-hotline.onrender.com
-runs the same agent if you prefer to type, and the Blockchain jobs page
-there shows the tracked openings the agent reads on the call.
+Call [NUMBER - put the real number only in Devpost's private testing
+instructions field, never in this public repo or on the public site].
+Signed-in members also see the number in the app as a member benefit.
+Or use the hosted trigger in the private instructions to receive a call.
+The web front door at https://circle-hotline.onrender.com runs the same
+agent if you prefer to type, and the Blockchain jobs page there shows
+the tracked openings the agent reads on the call. Browsing needs no
+account; a free account is only asked for when registering a pool,
+saving a circle or setting an alert.

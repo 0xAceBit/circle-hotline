@@ -15,12 +15,14 @@ import { conversationRelayTwiml } from "./voice/twiml.js";
 import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
 import { CallLog } from "./voice/call-log.js";
 import { fetchBlockchainJobs } from "./jobs.js";
+import { AccountStore } from "./auth/store.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const store = new RegistryStore();
 const registry = await store.load();
 const tools = createTools(registry, enrichAll);
 const callLog = new CallLog();
+const accounts = new AccountStore();
 const PORT = Number(process.env.PORT ?? 3000);
 
 /* Tiny per-IP rate limit: enough for a public demo, no dependency needed. */
@@ -74,6 +76,42 @@ function configStatus() {
     twilioSignatureValidation: process.env.VALIDATE_TWILIO_SIGNATURE === "true",
     judgeTrigger: Boolean(process.env.JUDGE_TRIGGER_TOKEN),
     publicHost: process.env.PUBLIC_HOST ?? null,
+  };
+}
+
+
+/* Member sessions: cookie carries the raw token, the store keeps only its
+   hash. The dial-in number is a member benefit, so it is only ever sent
+   in an authenticated response, never in public pages or APIs. */
+const SESSION_COOKIE = "ch_session";
+function sessionToken(req) {
+  const cookie = req.headers.cookie ?? "";
+  for (const part of cookie.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === SESSION_COOKIE) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+function setSessionCookie(res, token) {
+  const secure = process.env.PUBLIC_HOST ? "; Secure" : "";
+  res.setHeader("set-cookie", `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${secure}`);
+}
+function clearSessionCookie(res) {
+  res.setHeader("set-cookie", `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+}
+async function currentUser(req) {
+  return accounts.userForToken(sessionToken(req));
+}
+function publicCircle(circle) {
+  const { ownerId, ...rest } = circle;
+  return rest;
+}
+async function memberPayload(user) {
+  const state = await accounts.memberState(user.id);
+  return {
+    user,
+    ...state,
+    hotlineNumber: process.env.TWILIO_PHONE_NUMBER ?? null,
   };
 }
 
@@ -141,7 +179,7 @@ const server = createServer(async (req, res) => {
       });
     }
     if (url.pathname === "/api/circles") {
-      return sendJson(res, 200, { circles: await enrichAll(registry.list()) });
+      return sendJson(res, 200, { circles: (await enrichAll(registry.list())).map(publicCircle) });
     }
     if (url.pathname === "/api/jobs") {
       try {
@@ -155,7 +193,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         weights: TRENDING_WEIGHTS,
         explanation: explainRanking(ranked),
-        ranking: ranked.map(({ circle, score, signals }) => ({ ...circle, score, signals })),
+        ranking: ranked.map(({ circle, score, signals }) => ({ ...publicCircle(circle), score, signals })),
       });
     }
     if (url.pathname.startsWith("/api/circles/")) {
@@ -163,7 +201,62 @@ const server = createServer(async (req, res) => {
       const circle = registry.get(id) ?? registry.findByName(id);
       if (!circle) return sendJson(res, 404, { error: `No registered circle matches "${id}".` });
       const [enriched] = await enrichAll([circle]);
-      return sendJson(res, 200, enriched);
+      return sendJson(res, 200, publicCircle(enriched));
+    }
+
+    if (url.pathname === "/api/auth/signup" && req.method === "POST") {
+      if (rateLimited(`auth:${req.socket.remoteAddress}`, 10)) {
+        return sendJson(res, 429, { error: "Too many attempts. Wait a minute." });
+      }
+      const { email, password, name } = await readJson(req);
+      const result = await accounts.signUp({ email, password, name });
+      if (result.errors) return sendJson(res, 400, { errors: result.errors });
+      setSessionCookie(res, result.token);
+      return sendJson(res, 201, await memberPayload(result.user));
+    }
+    if (url.pathname === "/api/auth/login" && req.method === "POST") {
+      if (rateLimited(`auth:${req.socket.remoteAddress}`, 10)) {
+        return sendJson(res, 429, { error: "Too many attempts. Wait a minute." });
+      }
+      const { email, password } = await readJson(req);
+      const result = await accounts.signIn({ email, password });
+      if (result.errors) return sendJson(res, 401, { errors: result.errors });
+      setSessionCookie(res, result.token);
+      return sendJson(res, 200, await memberPayload(result.user));
+    }
+    if (url.pathname === "/api/auth/logout" && req.method === "POST") {
+      await accounts.signOut(sessionToken(req));
+      clearSessionCookie(res);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (url.pathname === "/api/auth/me") {
+      const user = await currentUser(req);
+      if (!user) return sendJson(res, 200, { user: null });
+      return sendJson(res, 200, await memberPayload(user));
+    }
+    if (url.pathname === "/api/me/saved" && req.method === "POST") {
+      const user = await currentUser(req);
+      if (!user) return sendJson(res, 401, { error: "Sign in to save circles.", benefit: "save" });
+      const { circleId } = await readJson(req);
+      if (!circleId || !registry.get(circleId)) return sendJson(res, 404, { error: "No such circle." });
+      const result = await accounts.toggleSaved(user.id, circleId);
+      return sendJson(res, 200, { ...result, ...(await memberPayload(user)) });
+    }
+    if (url.pathname === "/api/me/alerts" && req.method === "POST") {
+      const user = await currentUser(req);
+      if (!user) return sendJson(res, 401, { error: "Sign in to set alerts.", benefit: "alert" });
+      const { circleId, kind = "round-activity" } = await readJson(req);
+      if (!circleId || !registry.get(circleId)) return sendJson(res, 404, { error: "No such circle." });
+      const kinds = ["round-activity", "rate-change", "health-change"];
+      if (!kinds.includes(kind)) return sendJson(res, 400, { error: `Alert kind must be one of: ${kinds.join(", ")}.` });
+      await accounts.addAlert(user.id, circleId, kind);
+      return sendJson(res, 201, await memberPayload(user));
+    }
+    if (url.pathname.startsWith("/api/me/alerts/") && req.method === "DELETE") {
+      const user = await currentUser(req);
+      if (!user) return sendJson(res, 401, { error: "Sign in to manage alerts.", benefit: "alert" });
+      await accounts.removeAlert(user.id, decodeURIComponent(url.pathname.slice("/api/me/alerts/".length)));
+      return sendJson(res, 200, await memberPayload(user));
     }
     if (url.pathname === "/api/ask" && req.method === "POST") {
       const { text, history = [] } = await readJson(req);
@@ -173,6 +266,13 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/register" && req.method === "POST") {
       if (rateLimited(`register:${req.socket.remoteAddress}`, 5)) {
         return sendJson(res, 429, { error: "Too many registrations. Wait a minute." });
+      }
+      const user = await currentUser(req);
+      if (!user) {
+        return sendJson(res, 401, {
+          error: "Create your free account to register your pool or circle. It stays yours to manage, and members get the dial-in number.",
+          benefit: "register",
+        });
       }
       const circle = await readJson(req);
       const errors = validateCircle(circle);
@@ -205,6 +305,7 @@ const server = createServer(async (req, res) => {
           : "unverified";
       const stored = {
         ...circle,
+        ownerId: user.id,
         kind,
         status: tier === "live-generic-erc4626" ? "live" : circle.status === "preview" ? "preview" : "adapter-pending",
         verification: { ...verification, tier, erc4626: probe },
@@ -219,7 +320,7 @@ const server = createServer(async (req, res) => {
           : tier === "verified-contract-adapter-pending"
             ? "Contract verified on chain and stored as adapter-pending. It joins the registry now; live reads start when its protocol adapter is verified."
             : "Stored as adapter-pending because the contract could not be verified on chain.",
-        circle: stored,
+        circle: publicCircle(stored),
       });
     }
     if (url.pathname === "/api/calls") {

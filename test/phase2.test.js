@@ -74,7 +74,7 @@ test("server boots, answers health, registry, ask and the voice socket", async (
   const port = 3217;
   const child = spawn("node", ["src/server.js"], {
     cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), REGISTRY_FILE: join(dir, "registry.json") },
+    env: { ...process.env, PORT: String(port), REGISTRY_FILE: join(dir, "registry.json"), ACCOUNTS_FILE: join(dir, "accounts.json"), DATABASE_URL: "", TWILIO_PHONE_NUMBER: "+19153370018" },
     stdio: "ignore",
   });
   t.after(() => child.kill());
@@ -93,8 +93,25 @@ test("server boots, answers health, registry, ask and the voice socket", async (
     body: JSON.stringify({ text: "hello" }),
   }).then((r) => r.json());
   assert.match(ask.reply, /Circle Hotline/);
-  const register = await fetch(`${base}/api/register`, {
+  // Browsing is public, but registering is a moment of value: account first.
+  const anonMe = await fetch(`${base}/api/auth/me`).then((r) => r.json());
+  assert.equal(anonMe.user, null);
+  assert.ok(!JSON.stringify(anonMe).includes("9153370018"), "number must not leak to anonymous visitors");
+  const anonRegister = await fetch(`${base}/api/register`, {
     method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "anon-circle", name: "Anon", protocol: "Test", chain: "Base", chainId: 8453, contract: null, status: "preview", members: null, potUsd: null }),
+  });
+  assert.equal(anonRegister.status, 401);
+  const signup = await fetch(`${base}/api/auth/signup`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "member@example.com", password: "correct horse" }),
+  });
+  assert.equal(signup.status, 201);
+  const cookie = signup.headers.get("set-cookie").split(";")[0];
+  const member = await signup.json();
+  assert.equal(member.hotlineNumber, "+19153370018"); // member benefit
+  const register = await fetch(`${base}/api/register`, {
+    method: "POST", headers: { "content-type": "application/json", cookie },
     body: JSON.stringify({
       id: "integration-circle", name: "Integration Circle", protocol: "Test",
       chain: "Base Sepolia", chainId: 84532, contract: null, status: "live",
@@ -102,6 +119,7 @@ test("server boots, answers health, registry, ask and the voice socket", async (
     }),
   }).then((r) => r.json());
   assert.equal(register.accepted, true);
+  assert.ok(!("ownerId" in register.circle), "owner id stays private");
   assert.equal(register.circle.status, "adapter-pending"); // unverifiable live claim downgraded
 
   const reply = await new Promise((resolve, reject) => {

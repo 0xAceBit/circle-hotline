@@ -72,6 +72,10 @@ async function load(){
           ...(c.live?.block ? [`Read at ${c.chain} block ${c.live.block.toLocaleString()} · ${c.live.readAt}`] : []),
           ...(c.live?.error ? [`Live read failed: ${c.live.error}`] : []),
         ].map(item=>`<li>${esc(item)}</li>`).join("")}</ul>
+        <div class="card-actions">
+          <button type="button" class="btn small save-btn" data-save="${esc(c.id)}">${member.saved.includes(c.id) ? "Saved ✓" : "Save circle"}</button>
+          <button type="button" class="btn small alert-btn" data-alert="${esc(c.id)}">${member.alerts.some(a=>a.circleId===c.id) ? "Alert set ✓" : "Set alert"}</button>
+        </div>
       </article>`).join("");
   }catch{
     if($("#health-pill")) $("#health-pill").textContent = "Registry unreachable";
@@ -106,6 +110,7 @@ fetch("/api/calls").then(r=>r.json()).then(({calls})=>{
 /* register */
 if($("#register-form")) $("#register-form").addEventListener("submit", async e => {
   e.preventDefault();
+  if(!member.user){ openAuth("register", () => $("#register-form").requestSubmit()); return; }
   const slug = $("#r-name").value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const [chain, chainId] = $("#r-chain").value.split("|");
   const body = { id: slug || "my-circle", name: $("#r-name").value, protocol: $("#r-protocol").value,
@@ -114,5 +119,139 @@ if($("#register-form")) $("#register-form").addEventListener("submit", async e =
     members:null, potUsd:null, volumeUsd:null, joins7d:null };
   const res = await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
   const data = await res.json();
-  $("#register-result").textContent = data.errors ? "Not valid yet: " + data.errors.join("; ") : data.note;
+  $("#register-result").textContent = data.errors ? "Not valid yet: " + data.errors.join("; ") : (data.note ?? data.error);
 });
+
+/* ---- members: sign-in only at moments of value ----
+   Browsing stays public. The prompt appears when registering a pool,
+   saving a circle or setting an alert, framed as the benefit it unlocks.
+   The dial-in number is a member benefit and only arrives from the
+   authenticated /api/auth/me response, never in public page source. */
+let member = { user: null, saved: [], alerts: [], hotlineNumber: null };
+const BENEFITS = {
+  register: ["Make it yours", "Create your free account to register your pool or circle. The listing stays yours to manage, and members also get the dial-in number, saved circles and alerts."],
+  save: ["Keep your circles close", "Create your free account to save this circle to your list. Members also get the dial-in number and alerts when things move."],
+  alert: ["Hear it when it moves", "Create your free account to set an alert on this circle. Members also get the dial-in number and a saved list."],
+  member: ["Your member line", "Members get the dial-in number, saved circles, alerts, and ownership of any pool or circle they register. Browsing stays free for everyone."],
+};
+let authMode = "signup";
+let afterAuth = null;
+
+function authModal(){
+  if($("#auth-modal")) return $("#auth-modal");
+  const wrap = document.createElement("div");
+  wrap.id = "auth-modal";
+  wrap.className = "auth-backdrop";
+  wrap.hidden = true;
+  wrap.innerHTML = `
+    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button type="button" class="auth-close" aria-label="Close">×</button>
+      <p class="eyebrow">Circle Hotline members</p>
+      <h3 id="auth-title"></h3>
+      <p class="auth-benefit"></p>
+      <form id="auth-form">
+        <label id="auth-name-wrap">Your name <span>(optional)</span><input id="auth-name" autocomplete="name" placeholder="e.g. Adaeze"></label>
+        <label>Email<input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="auth-password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+        <button class="btn primary" type="submit" id="auth-submit" style="width:100%"></button>
+        <p class="auth-error" aria-live="polite"></p>
+      </form>
+      <p class="auth-switch"></p>
+      <p class="auth-fine">Free. No wallet, no seed phrase, ever. We store your email, saved circles and alerts so the hotline can serve you.</p>
+    </div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener("click", e => { if(e.target === wrap) closeAuth(); });
+  wrap.querySelector(".auth-close").addEventListener("click", closeAuth);
+  wrap.querySelector("#auth-form").addEventListener("submit", submitAuth);
+  return wrap;
+}
+function renderAuthMode(){
+  const modal = authModal();
+  modal.querySelector("#auth-name-wrap").style.display = authMode === "signup" ? "" : "none";
+  modal.querySelector("#auth-password").autocomplete = authMode === "signup" ? "new-password" : "current-password";
+  modal.querySelector("#auth-submit").textContent = authMode === "signup" ? "Create free account" : "Sign in";
+  modal.querySelector(".auth-switch").innerHTML = authMode === "signup"
+    ? `Already a member? <a href="#" id="auth-toggle">Sign in</a>`
+    : `New here? <a href="#" id="auth-toggle">Create your free account</a>`;
+  modal.querySelector("#auth-toggle").addEventListener("click", e => {
+    e.preventDefault();
+    authMode = authMode === "signup" ? "login" : "signup";
+    renderAuthMode();
+  });
+}
+function openAuth(benefit = "member", next = null){
+  const modal = authModal();
+  const [title, copy] = BENEFITS[benefit] ?? BENEFITS.member;
+  modal.querySelector("#auth-title").textContent = title;
+  modal.querySelector(".auth-benefit").textContent = copy;
+  modal.querySelector(".auth-error").textContent = "";
+  afterAuth = next;
+  renderAuthMode();
+  modal.hidden = false;
+  modal.querySelector("#auth-email").focus();
+}
+function closeAuth(){ authModal().hidden = true; afterAuth = null; }
+async function submitAuth(e){
+  e.preventDefault();
+  const modal = authModal();
+  const body = { email: $("#auth-email").value, password: $("#auth-password").value, name: $("#auth-name").value || null };
+  const res = await fetch(`/api/auth/${authMode}`, { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body) });
+  const data = await res.json();
+  if(!res.ok){ modal.querySelector(".auth-error").textContent = (data.errors ?? [data.error]).join(" "); return; }
+  member = data;
+  const next = afterAuth;
+  closeAuth();
+  refreshMemberUI();
+  load();
+  if(next) next();
+}
+function refreshMemberUI(){
+  let bar = $("#member-bar");
+  if(member.user){
+    if(!bar){
+      bar = document.createElement("div");
+      bar.id = "member-bar";
+      bar.className = "member-bar";
+      document.querySelector("header")?.after(bar);
+    }
+    const pretty = member.hotlineNumber ? member.hotlineNumber.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 $1 $2 $3") : null;
+    bar.innerHTML = `<div class="wrap member-bar-inner">
+      <span>${pretty ? `Your member line: <a href="tel:${esc(member.hotlineNumber)}"><b>${esc(pretty)}</b></a> · dial in and ask what is hot` : "You are signed in"}</span>
+      <span class="member-meta">${member.saved.length} saved · ${member.alerts.length} alert${member.alerts.length === 1 ? "" : "s"} · ${esc(member.user.email)} <button type="button" id="sign-out">Sign out</button></span>
+    </div>`;
+    bar.querySelector("#sign-out").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      member = { user: null, saved: [], alerts: [], hotlineNumber: null };
+      refreshMemberUI();
+      load();
+    });
+  } else if(bar) bar.remove();
+  let btn = $("#auth-button");
+  if(!btn){
+    btn = document.createElement("button");
+    btn.id = "auth-button";
+    btn.type = "button";
+    btn.className = "btn small";
+    document.querySelector(".nav")?.appendChild(btn);
+    btn.addEventListener("click", () => { if(!member.user) openAuth("member"); });
+  }
+  btn.textContent = member.user ? "Member ✓" : "Sign in";
+}
+async function memberAction(path, body, benefit){
+  if(!member.user){ openAuth(benefit, () => memberAction(path, body, benefit)); return; }
+  const res = await fetch(path, { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body) });
+  const data = await res.json();
+  if(res.status === 401){ member = { user: null, saved: [], alerts: [], hotlineNumber: null }; openAuth(benefit); return; }
+  if(res.ok){ member = data; refreshMemberUI(); load(); }
+}
+document.addEventListener("click", e => {
+  const save = e.target.closest("[data-save]");
+  const alert = e.target.closest("[data-alert]");
+  if(save) memberAction("/api/me/saved", { circleId: save.dataset.save }, "save");
+  if(alert) memberAction("/api/me/alerts", { circleId: alert.dataset.alert, kind: "round-activity" }, "alert");
+});
+fetch("/api/auth/me").then(r => r.json()).then(data => {
+  member = data.user ? data : { user: null, saved: [], alerts: [], hotlineNumber: null };
+  refreshMemberUI();
+  if(member.user) load();
+}).catch(() => refreshMemberUI());
