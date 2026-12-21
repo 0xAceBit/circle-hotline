@@ -54,7 +54,7 @@ export class AccountStore {
     this.file = file;
     this.databaseUrl = databaseUrl || null;
     this.sql = null;
-    this.data = { users: [], sessions: [], saved: [], alerts: [] };
+    this.data = { users: [], sessions: [], saved: [], alerts: [], magicTokens: [] };
     this.loaded = false;
   }
 
@@ -71,6 +71,11 @@ export class AccountStore {
       await this.sql`CREATE TABLE IF NOT EXISTS member_saved (
         user_id TEXT NOT NULL, circle_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (user_id, circle_id))`;
+      await this.sql`ALTER TABLE member_users ALTER COLUMN password_hash DROP NOT NULL`;
+      await this.sql`CREATE TABLE IF NOT EXISTS member_magic_tokens (
+        token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT,
+        expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
       await this.sql`CREATE TABLE IF NOT EXISTS member_alerts (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, circle_id TEXT NOT NULL,
         kind TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -174,6 +179,66 @@ export class AccountStore {
     if (!session) return null;
     const user = this.data.users.find((u) => u.id === session.userId);
     return user ? publicUser(user) : null;
+  }
+
+
+  /**
+   * Magic-link sign-in. Requesting a link never creates a session and
+   * never signs anyone in: only consuming the emailed token does. The
+   * account itself is created at consume time, so an unverified email
+   * address never becomes a member.
+   */
+  async createMagicToken({ email, name = null }) {
+    const cleanEmail = normaliseEmail(email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { errors: ["Enter a valid email address."] };
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+    const cleanName = name ? String(name).slice(0, 80) : null;
+    if (this.databaseUrl) {
+      const sql = await this.#db();
+      await sql`INSERT INTO member_magic_tokens (token_hash, email, name, expires_at)
+                VALUES (${hashToken(token)}, ${cleanEmail}, ${cleanName}, ${expiresAt})`;
+    } else {
+      await this.#loadFile();
+      this.data.magicTokens.push({ tokenHash: hashToken(token), email: cleanEmail, name: cleanName, expiresAt, usedAt: null });
+      await this.#saveFile();
+    }
+    return { token, email: cleanEmail };
+  }
+
+  async consumeMagicToken(token) {
+    if (!token) return null;
+    const tokenHash = hashToken(token);
+    let pending = null;
+    if (this.databaseUrl) {
+      const sql = await this.#db();
+      const rows = await sql`UPDATE member_magic_tokens SET used_at = now()
+        WHERE token_hash = ${tokenHash} AND used_at IS NULL AND expires_at > now()
+        RETURNING email, name`;
+      if (!rows.length) return null;
+      pending = rows[0];
+      let users = await sql`SELECT id, email, name, created_at FROM member_users WHERE email = ${pending.email}`;
+      if (!users.length) {
+        const id = randomUUID();
+        await sql`INSERT INTO member_users (id, email, name, password_hash)
+                  VALUES (${id}, ${pending.email}, ${pending.name}, NULL)
+                  ON CONFLICT (email) DO NOTHING`;
+        users = await sql`SELECT id, email, name, created_at FROM member_users WHERE email = ${pending.email}`;
+      }
+      const user = publicUser({ ...users[0], createdAt: users[0].created_at });
+      return { user, token: await this.#createSession(user.id) };
+    }
+    await this.#loadFile();
+    pending = this.data.magicTokens.find((t) => t.tokenHash === tokenHash && !t.usedAt && Date.parse(t.expiresAt) > Date.now());
+    if (!pending) return null;
+    pending.usedAt = new Date().toISOString();
+    let user = this.data.users.find((u) => u.email === pending.email);
+    if (!user) {
+      user = { id: randomUUID(), email: pending.email, name: pending.name, passwordHash: null, createdAt: new Date().toISOString() };
+      this.data.users.push(user);
+    }
+    await this.#saveFile();
+    return { user: publicUser(user), token: await this.#createSession(user.id) };
   }
 
   async signOut(token) {

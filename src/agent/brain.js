@@ -37,7 +37,7 @@ export const TOOLS = [
   },
   {
     name: "listBlockchainJobs",
-    description: "List the newest tracked blockchain, crypto and web3 job openings: title, company, pay when listed, location restrictions, posted date, and whether the opening is new since tracking. Source is web3.career, with Himalayas as fallback. Applying happens off the call on the jobs page.",
+    description: "List the newest tracked blockchain, crypto and web3 job openings: title, company, pay when listed, location restrictions, posted date, and whether the opening is new since tracking. Sources are merged from web3.career, Himalayas, Remotive, RemoteOK and Arbeitnow, deduped, each listing keeping its source. Applying happens off the call on the jobs page.",
     input_schema: { type: "object", properties: { limit: { type: "number", description: "How many openings to return, default 5" } } },
   },
   {

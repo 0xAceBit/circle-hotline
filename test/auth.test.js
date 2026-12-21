@@ -49,3 +49,20 @@ test("signup, sign-in, session, saved circles and alerts", async () => {
   assert.ok(!raw.includes("correct horse"), "raw password must never be stored");
   assert.ok(!raw.includes(signedIn.token), "raw session token must never be stored");
 });
+
+test("magic link: requesting never signs in, consuming does, once only", async () => {
+  const { store } = await tempStore();
+  const pending = await store.createMagicToken({ email: "Lastdurec@Gmail.com", name: "Malachi" });
+  assert.ok(pending.token);
+  assert.equal(await store.userForToken(pending.token), null, "magic token is not a session");
+  const bad = await store.createMagicToken({ email: "not-an-email" });
+  assert.ok(bad.errors);
+  const consumed = await store.consumeMagicToken(pending.token);
+  assert.equal(consumed.user.email, "lastdurec@gmail.com");
+  assert.ok(await store.userForToken(consumed.token));
+  assert.equal(await store.consumeMagicToken(pending.token), null, "link works once only");
+  // second link for same email signs into the same account
+  const again = await store.createMagicToken({ email: "lastdurec@gmail.com" });
+  const second = await store.consumeMagicToken(again.token);
+  assert.equal(second.user.id, consumed.user.id);
+});

@@ -150,3 +150,15 @@
 .auth-error{color:var(--coral);font-size:13.5px;min-height:1em}
 .auth-switch{margin-top:16px;font-size:14px;color:var(--cream-dim)}
 .auth-fine{margin-top:12px;font-size:12px;color:var(--muted)}
+
+/* full-width wording: text runs end to end on every page, justified so
+   lines finish flush instead of trailing off short on the right */
+.sec-head{max-width:none}
+.sec-head p,.lede,.card p,.legal p,.legal li,.foot-brand p,.auth-benefit{
+  max-width:none;text-align:justify;text-justify:inter-word;hyphens:auto}
+.lede{max-width:none}
+.legal{max-width:none}
+.hero .lede{max-width:none}
+.note-list li{text-align:justify;text-justify:inter-word;hyphens:auto}
+.auth-sent{color:var(--cream-dim);font-size:14.5px;line-height:1.6;text-align:justify}
+.auth-sent b{color:var(--lime)}

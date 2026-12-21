@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import WebSocket from "ws";
 import { RegistryStore } from "../src/registry/store.js";
+import { AccountStore } from "../src/auth/store.js";
 import { selector, encodeUint } from "../src/adapters/evm.js";
 import { STAROSCA } from "../src/adapters/starosca.js";
 import { twilioSignature, isValidTwilioRequest, isE164 } from "../src/voice/twilio.js";
@@ -72,6 +73,9 @@ test("call log records turns and interruptions with masked numbers", () => {
 test("server boots, answers health, registry, ask and the voice socket", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "circle-hotline-"));
   const port = 3217;
+  const seedAccounts = new AccountStore(join(dir, "accounts.json"), null);
+  const pending = await seedAccounts.createMagicToken({ email: "member@example.com" });
+  const consumedToken = (await seedAccounts.consumeMagicToken(pending.token)).token;
   const child = spawn("node", ["src/server.js"], {
     cwd: new URL("..", import.meta.url).pathname,
     env: { ...process.env, PORT: String(port), REGISTRY_FILE: join(dir, "registry.json"), ACCOUNTS_FILE: join(dir, "accounts.json"), DATABASE_URL: "", TWILIO_PHONE_NUMBER: "+19153370018" },
@@ -102,13 +106,17 @@ test("server boots, answers health, registry, ask and the voice socket", async (
     body: JSON.stringify({ id: "anon-circle", name: "Anon", protocol: "Test", chain: "Base", chainId: 8453, contract: null, status: "preview", members: null, potUsd: null }),
   });
   assert.equal(anonRegister.status, 401);
-  const signup = await fetch(`${base}/api/auth/signup`, {
+  // Magic link request must not sign anyone in. Without a mailer it
+  // honestly refuses instead of pretending.
+  const magic = await fetch(`${base}/api/auth/magic`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "member@example.com", password: "correct horse" }),
+    body: JSON.stringify({ email: "member@example.com" }),
   });
-  assert.equal(signup.status, 201);
-  const cookie = signup.headers.get("set-cookie").split(";")[0];
-  const member = await signup.json();
+  assert.equal(magic.status, 503);
+  const stillAnon = await fetch(`${base}/api/auth/me`).then((r) => r.json());
+  assert.equal(stillAnon.user, null);
+  const cookie = `ch_session=${consumedToken}`;
+  const member = await fetch(`${base}/api/auth/me`, { headers: { cookie } }).then((r) => r.json());
   assert.equal(member.hotlineNumber, "+19153370018"); // member benefit
   const register = await fetch(`${base}/api/register`, {
     method: "POST", headers: { "content-type": "application/json", cookie },

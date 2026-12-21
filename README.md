@@ -125,7 +125,7 @@ the public RPC defaults.
 | `GET /api/calls` | Recent call sessions, numbers masked |
 | `POST /api/call-me` | Token-gated judge trigger: outbound call into the agent |
 | `POST /twiml` | Twilio voice webhook → ConversationRelay |
-| `POST /api/auth/signup` · `POST /api/auth/login` · `GET /api/auth/me` | Member accounts. Browsing is public; sign-in appears only at moments of value (register a pool, save a circle, set an alert). The dial-in number is returned only to signed-in members |
+| `POST /api/auth/magic` · `GET /auth/verify` · `GET /api/auth/me` | Member accounts by emailed magic link (Brevo, BREVO_API_KEY + MAIL_FROM env). Requesting a link never signs anyone in. Browsing is public; sign-in appears only at moments of value (register a pool, save a circle, set an alert). The dial-in number is returned only to signed-in members |
 | `POST /api/me/saved` · `POST /api/me/alerts` | Saved circles and alerts for signed-in members |
 | `WS /ws` | ConversationRelay socket |
 

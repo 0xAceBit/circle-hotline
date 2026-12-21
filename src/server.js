@@ -16,6 +16,7 @@ import { isValidTwilioRequest, placeJudgeCall } from "./voice/twilio.js";
 import { CallLog } from "./voice/call-log.js";
 import { fetchBlockchainJobs } from "./jobs.js";
 import { AccountStore } from "./auth/store.js";
+import { sendMagicLink, mailerConfigured } from "./auth/mailer.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const store = new RegistryStore();
@@ -75,6 +76,7 @@ function configStatus() {
     ),
     twilioSignatureValidation: process.env.VALIDATE_TWILIO_SIGNATURE === "true",
     judgeTrigger: Boolean(process.env.JUDGE_TRIGGER_TOKEN),
+    memberEmailSignIn: mailerConfigured(),
     publicHost: process.env.PUBLIC_HOST ?? null,
   };
 }
@@ -183,7 +185,7 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/jobs") {
       try {
-        return sendJson(res, 200, await fetchBlockchainJobs({ limit: 80 }));
+        return sendJson(res, 200, await fetchBlockchainJobs({ limit: 120 }));
       } catch (error) {
         return sendJson(res, 502, { error: `Jobs feed unreachable: ${error.message}`, jobs: [] });
       }
@@ -204,25 +206,39 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, publicCircle(enriched));
     }
 
-    if (url.pathname === "/api/auth/signup" && req.method === "POST") {
-      if (rateLimited(`auth:${req.socket.remoteAddress}`, 10)) {
-        return sendJson(res, 429, { error: "Too many attempts. Wait a minute." });
+    if (url.pathname === "/api/auth/magic" && req.method === "POST") {
+      // Magic link only. Requesting one never signs anyone in and never
+      // creates an account: that happens when the emailed link is opened.
+      if (rateLimited(`auth:${req.socket.remoteAddress}`, 5)) {
+        return sendJson(res, 429, { error: "Too many sign-in links requested. Wait a minute, then check your inbox." });
       }
-      const { email, password, name } = await readJson(req);
-      const result = await accounts.signUp({ email, password, name });
-      if (result.errors) return sendJson(res, 400, { errors: result.errors });
-      setSessionCookie(res, result.token);
-      return sendJson(res, 201, await memberPayload(result.user));
+      const { email, name } = await readJson(req);
+      const pending = await accounts.createMagicToken({ email, name });
+      if (pending.errors) return sendJson(res, 400, { errors: pending.errors });
+      const host = process.env.PUBLIC_HOST ?? req.headers.host;
+      const scheme = process.env.PUBLIC_HOST ? "https" : "http";
+      const link = `${scheme}://${host}/auth/verify?token=${encodeURIComponent(pending.token)}`;
+      try {
+        await sendMagicLink(pending.email, link);
+      } catch (error) {
+        return sendJson(res, 503, { error: error.code === "MAILER_NOT_CONFIGURED"
+          ? "Email sign-in is being connected right now. Try again shortly."
+          : "We could not send that email. Check the address and try again." });
+      }
+      return sendJson(res, 200, {
+        sent: true,
+        message: `Check ${pending.email} for your sign-in link. It works once and expires in 15 minutes.`,
+      });
     }
-    if (url.pathname === "/api/auth/login" && req.method === "POST") {
-      if (rateLimited(`auth:${req.socket.remoteAddress}`, 10)) {
-        return sendJson(res, 429, { error: "Too many attempts. Wait a minute." });
+    if (url.pathname === "/auth/verify" && req.method === "GET") {
+      const result = await accounts.consumeMagicToken(url.searchParams.get("token"));
+      if (!result) {
+        res.writeHead(302, { location: "/app?signin=expired" });
+        return res.end();
       }
-      const { email, password } = await readJson(req);
-      const result = await accounts.signIn({ email, password });
-      if (result.errors) return sendJson(res, 401, { errors: result.errors });
       setSessionCookie(res, result.token);
-      return sendJson(res, 200, await memberPayload(result.user));
+      res.writeHead(302, { location: "/app?welcome=member" });
+      return res.end();
     }
     if (url.pathname === "/api/auth/logout" && req.method === "POST") {
       await accounts.signOut(sessionToken(req));

@@ -89,10 +89,10 @@ if($("#job-grid")) fetch("/api/jobs").then(r=>r.json()).then(({jobs,source})=>{
       <div class="top"><div><p class="chain">${esc(j.company)}${j.employmentType ? " · " + esc(j.employmentType) : ""}</p><h3>${esc(j.title)}</h3></div>
       <span class="badge ${j.isNew ? "live" : ""}">${j.isNew ? "new" : "tracked"}</span></div>
       <ul class="note-list">${[
-        j.minSalary && j.maxSalary ? `Pay: ${money(j.minSalary)} to ${money(j.maxSalary)} a year` : "Pay not listed",
+        j.minSalary && j.maxSalary ? `Pay: ${money(j.minSalary)} to ${money(j.maxSalary)} a year` : j.salaryText ? `Pay: ${j.salaryText}` : "Pay not listed",
         j.locationRestrictions?.length ? `Open in ${j.locationRestrictions.length} countr${j.locationRestrictions.length===1?"y":"ies"}: ${j.locationRestrictions.slice(0,6).join(", ")}${j.locationRestrictions.length>6?" and more":""}` : "Remote, no country restriction listed",
         j.publishedAt ? `Posted ${j.publishedAt.slice(0,10)}` : null,
-        `Source: ${source}`,
+        `Source: ${j.source ?? source}`,
       ].filter(Boolean).map(item=>`<li>${esc(item)}</li>`).join("")}</ul>
       <p style="margin-top:12px"><a href="${esc(j.url)}" target="_blank" rel="noopener">View and apply</a></p>
     </article>`).join("") : "<p>No tracked openings right now. Refresh in a few minutes.</p>";
@@ -129,12 +129,11 @@ if($("#register-form")) $("#register-form").addEventListener("submit", async e =
    authenticated /api/auth/me response, never in public page source. */
 let member = { user: null, saved: [], alerts: [], hotlineNumber: null };
 const BENEFITS = {
-  register: ["Make it yours", "Create your free account to register your pool or circle. The listing stays yours to manage, and members also get the dial-in number, saved circles and alerts."],
-  save: ["Keep your circles close", "Create your free account to save this circle to your list. Members also get the dial-in number and alerts when things move."],
-  alert: ["Hear it when it moves", "Create your free account to set an alert on this circle. Members also get the dial-in number and a saved list."],
-  member: ["Your member line", "Members get the dial-in number, saved circles, alerts, and ownership of any pool or circle they register. Browsing stays free for everyone."],
+  register: ["Make it yours", "Create your free account to register your pool or circle. The listing stays yours to manage, and members also get the dial-in number, saved circles and alerts. We email you a magic sign-in link, no password to remember."],
+  save: ["Keep your circles close", "Create your free account to save this circle to your list. Members also get the dial-in number and alerts when things move. We email you a magic sign-in link, no password to remember."],
+  alert: ["Hear it when it moves", "Create your free account to set an alert on this circle. Members also get the dial-in number and a saved list. We email you a magic sign-in link, no password to remember."],
+  member: ["Your member line", "Members get the dial-in number, saved circles, alerts, and ownership of any pool or circle they register. Browsing stays free for everyone. We email you a magic sign-in link, no password to remember."],
 };
-let authMode = "signup";
 let afterAuth = null;
 
 function authModal(){
@@ -150,13 +149,13 @@ function authModal(){
       <h3 id="auth-title"></h3>
       <p class="auth-benefit"></p>
       <form id="auth-form">
-        <label id="auth-name-wrap">Your name <span>(optional)</span><input id="auth-name" autocomplete="name" placeholder="e.g. Adaeze"></label>
+        <label id="auth-name-wrap">Your name <span>(optional, new members)</span><input id="auth-name" autocomplete="name" placeholder="e.g. Adaeze"></label>
         <label>Email<input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-        <label>Password<input id="auth-password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
-        <button class="btn primary" type="submit" id="auth-submit" style="width:100%"></button>
+        <button class="btn primary" type="submit" id="auth-submit" style="width:100%">Email me a sign-in link</button>
         <p class="auth-error" aria-live="polite"></p>
+        <p class="auth-sent" aria-live="polite" hidden></p>
       </form>
-      <p class="auth-switch"></p>
+      
       <p class="auth-fine">Free. No wallet, no seed phrase, ever. We store your email, saved circles and alerts so the hotline can serve you.</p>
     </div>`;
   document.body.appendChild(wrap);
@@ -167,17 +166,8 @@ function authModal(){
 }
 function renderAuthMode(){
   const modal = authModal();
-  modal.querySelector("#auth-name-wrap").style.display = authMode === "signup" ? "" : "none";
-  modal.querySelector("#auth-password").autocomplete = authMode === "signup" ? "new-password" : "current-password";
-  modal.querySelector("#auth-submit").textContent = authMode === "signup" ? "Create free account" : "Sign in";
-  modal.querySelector(".auth-switch").innerHTML = authMode === "signup"
-    ? `Already a member? <a href="#" id="auth-toggle">Sign in</a>`
-    : `New here? <a href="#" id="auth-toggle">Create your free account</a>`;
-  modal.querySelector("#auth-toggle").addEventListener("click", e => {
-    e.preventDefault();
-    authMode = authMode === "signup" ? "login" : "signup";
-    renderAuthMode();
-  });
+  modal.querySelector(".auth-sent").hidden = true;
+  modal.querySelector("#auth-form").hidden = false;
 }
 function openAuth(benefit = "member", next = null){
   const modal = authModal();
@@ -194,16 +184,25 @@ function closeAuth(){ authModal().hidden = true; afterAuth = null; }
 async function submitAuth(e){
   e.preventDefault();
   const modal = authModal();
-  const body = { email: $("#auth-email").value, password: $("#auth-password").value, name: $("#auth-name").value || null };
-  const res = await fetch(`/api/auth/${authMode}`, { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body) });
-  const data = await res.json();
-  if(!res.ok){ modal.querySelector(".auth-error").textContent = (data.errors ?? [data.error]).join(" "); return; }
-  member = data;
-  const next = afterAuth;
-  closeAuth();
-  refreshMemberUI();
-  load();
-  if(next) next();
+  const submit = modal.querySelector("#auth-submit");
+  submit.disabled = true;
+  submit.textContent = "Sending your link…";
+  try {
+    const res = await fetch("/api/auth/magic", { method: "POST", headers: {"content-type":"application/json"},
+      body: JSON.stringify({ email: $("#auth-email").value, name: $("#auth-name").value || null }) });
+    const data = await res.json();
+    if(!res.ok){ modal.querySelector(".auth-error").textContent = (data.errors ?? [data.error]).join(" "); return; }
+    // Not signed in yet: the emailed link does that. Say so plainly.
+    modal.querySelector("#auth-form").hidden = true;
+    const sent = modal.querySelector(".auth-sent");
+    sent.hidden = false;
+    sent.innerHTML = `<b>Check your inbox.</b> ${esc(data.message)} Open the link on this device and you will land back here signed in, with your member line at the top.`;
+  } catch {
+    modal.querySelector(".auth-error").textContent = "That did not send. Check your connection and try again.";
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "Email me a sign-in link";
+  }
 }
 function refreshMemberUI(){
   let bar = $("#member-bar");
@@ -250,6 +249,9 @@ document.addEventListener("click", e => {
   if(save) memberAction("/api/me/saved", { circleId: save.dataset.save }, "save");
   if(alert) memberAction("/api/me/alerts", { circleId: alert.dataset.alert, kind: "round-activity" }, "alert");
 });
+if(new URLSearchParams(location.search).get("signin") === "expired"){
+  setTimeout(() => openAuth("member"), 400);
+}
 fetch("/api/auth/me").then(r => r.json()).then(data => {
   member = data.user ? data : { user: null, saved: [], alerts: [], hotlineNumber: null };
   refreshMemberUI();

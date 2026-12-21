@@ -11,7 +11,7 @@
  * so the platform can honestly mark openings as new. Without a database,
  * new means published in the last 7 days.
  */
-const QUERIES = ["blockchain", "crypto", "web3", "solidity"];
+const QUERIES = ["blockchain", "crypto", "web3", "solidity", "crypto marketing", "web3 growth", "crypto business development", "web3 community"];
 const KEYWORDS = ["blockchain", "crypto", "web3", "solidity", "defi", "ethereum", "solana", "smart contract", "token"];
 const CACHE_MS = 30 * 60 * 1000;
 let cache = { at: 0, jobs: null, source: null };
@@ -107,7 +107,7 @@ export function normaliseWeb3CareerJob(raw) {
 // the general feed and merge, so tracked openings cover more than engineering.
 // AI and junior/entry-level slices were added 16 Dec 2026 when those became
 // tracked fit areas, for the same reason.
-export const WEB3_CAREER_TAGS = ["community manager", "marketing", "customer support", "research", "moderator", "ai", "junior", "entry level"];
+export const WEB3_CAREER_TAGS = ["community manager", "marketing", "growth", "business development", "partnerships", "social media", "content", "ambassador", "customer support", "research", "moderator", "ai", "junior", "entry level"];
 
 async function fetchWeb3CareerSlice(fetchImpl, token, tag) {
   const tagParam = tag ? `&tag=${encodeURIComponent(tag)}` : "";
@@ -143,35 +143,214 @@ async function fetchWeb3Career(fetchImpl) {
   return jobs.length ? jobs : null;
 }
 
-export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}) {
-  if (cache.jobs && Date.now() - cache.at < CACHE_MS) {
-    return { jobs: cache.jobs.slice(0, limit), source: cache.source ?? "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: true };
-  }
-  const web3Jobs = await fetchWeb3Career(fetchImpl).catch(() => null);
-  if (web3Jobs) {
-    const sorted = web3Jobs.sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
-    const tracked = await markSeen(sorted);
-    cache = { at: Date.now(), jobs: tracked, source: "web3.career" };
-    return { jobs: tracked.slice(0, limit), source: "web3.career", fetchedAt: new Date(cache.at).toISOString(), cached: false };
-  }
+
+/* ---- wider sources, added 21 Dec 2026 ----
+   The feed used to be web3.career with Himalayas only as a fallback, so
+   fresh openings on other boards never reached the page or the call.
+   Now every source that offers a public feed is merged and deduped:
+   web3.career, Himalayas, Remotive, RemoteOK and Arbeitnow, plus
+   CryptoJobsList when its public-project API key is configured.
+   Remote3 offers no API, so it stays in the human job checks rather
+   than being scraped. Each listing keeps its source attribution. */
+
+export function normaliseRemotiveJob(raw) {
+  return {
+    id: raw.url ?? String(raw.id ?? ""),
+    title: raw.title,
+    company: raw.company_name,
+    employmentType: raw.job_type ?? null,
+    seniority: null,
+    minSalary: null, maxSalary: null, currency: "USD", salaryPeriod: "annual",
+    salaryText: raw.salary || null,
+    locationRestrictions: raw.candidate_required_location && !/worldwide|anywhere/i.test(raw.candidate_required_location)
+      ? [raw.candidate_required_location] : [],
+    categories: [raw.category, ...(raw.tags ?? [])].filter(Boolean),
+    publishedAt: raw.publication_date ? new Date(raw.publication_date).toISOString() : null,
+    expiresAt: null,
+    url: raw.url,
+    source: "Remotive",
+  };
+}
+
+export function normaliseRemoteOkJob(raw) {
+  return {
+    id: raw.url ?? String(raw.id ?? ""),
+    title: raw.position,
+    company: raw.company,
+    employmentType: null, seniority: null,
+    minSalary: raw.salary_min || null, maxSalary: raw.salary_max || null,
+    currency: "USD", salaryPeriod: "annual",
+    locationRestrictions: raw.location && !/worldwide|anywhere|remote/i.test(raw.location) ? [raw.location] : [],
+    categories: raw.tags ?? [],
+    publishedAt: raw.date ? new Date(raw.date).toISOString() : null,
+    expiresAt: null,
+    url: raw.url,
+    source: "RemoteOK",
+  };
+}
+
+export function normaliseArbeitnowJob(raw) {
+  return {
+    id: raw.url ?? raw.slug ?? "",
+    title: raw.title,
+    company: raw.company_name,
+    employmentType: (raw.job_types ?? []).join(", ") || null,
+    seniority: null,
+    minSalary: null, maxSalary: null, currency: "USD", salaryPeriod: "annual",
+    locationRestrictions: raw.remote ? [] : (raw.location ? [raw.location] : []),
+    categories: raw.tags ?? [],
+    publishedAt: raw.created_at ? new Date(raw.created_at * 1000).toISOString() : null,
+    expiresAt: null,
+    url: raw.url,
+    source: "Arbeitnow",
+  };
+}
+
+export function normaliseCryptoJobsListJob(raw) {
+  return {
+    id: raw.url ?? raw.applyUrl ?? String(raw.id ?? ""),
+    title: raw.title,
+    company: raw.company?.name ?? raw.companyName ?? raw.company ?? null,
+    employmentType: raw.employmentType ?? raw.jobType ?? null,
+    seniority: raw.seniority ?? null,
+    minSalary: raw.salaryMin ?? raw.minSalary ?? null,
+    maxSalary: raw.salaryMax ?? raw.maxSalary ?? null,
+    currency: "USD", salaryPeriod: "annual",
+    locationRestrictions: raw.remote ? [] : (raw.location ? [raw.location] : []),
+    categories: raw.tags ?? [],
+    publishedAt: raw.publishedAt ? new Date(raw.publishedAt).toISOString() : null,
+    expiresAt: null,
+    url: raw.url ?? raw.applyUrl,
+    source: "CryptoJobsList",
+  };
+}
+
+function isRelevantText(text) {
+  const haystack = String(text ?? "").toLowerCase();
+  return KEYWORDS.some((k) => haystack.includes(k));
+}
+
+async function fetchHimalayas(fetchImpl) {
   const byId = new Map();
-  for (const q of QUERIES) {
-    const res = await fetchImpl(`https://himalayas.app/jobs/api/search?q=${q}&limit=50`, {
+  await Promise.all(QUERIES.map(async (q) => {
+    try {
+      const res = await fetchImpl(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}&limit=50`, {
+        headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const raw of data.jobs ?? []) {
+        if (!isBlockchainJob(raw)) continue;
+        const job = normaliseJob(raw);
+        if (job.id && job.title) byId.set(job.id, job);
+      }
+    } catch { /* one source down must not sink the feed */ }
+  }));
+  return [...byId.values()];
+}
+
+/* Remotive asks for at most four fetches a day, so its slice is cached
+   for six hours separately from the main 30-minute feed cache. */
+let remotiveCache = { at: 0, jobs: [] };
+async function fetchRemotive(fetchImpl) {
+  if (Date.now() - remotiveCache.at < 6 * 3600_000) return remotiveCache.jobs;
+  try {
+    const res = await fetchImpl("https://remotive.com/api/remote-jobs", {
       headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
     });
-    if (!res.ok) continue;
+    if (!res.ok) return remotiveCache.jobs;
     const data = await res.json();
-    for (const raw of data.jobs ?? []) {
-      if (!isBlockchainJob(raw)) continue;
-      const job = normaliseJob(raw);
-      const dedupeKey = `${job.title?.toLowerCase()}|${job.company?.toLowerCase()}`;
-      if (job.id && job.title && !byId.has(job.id) && ![...byId.values()].some((j) => `${j.title?.toLowerCase()}|${j.company?.toLowerCase()}` === dedupeKey)) byId.set(job.id, job);
+    const jobs = (data.jobs ?? [])
+      .filter((raw) => isRelevantText(`${raw.title} ${raw.category} ${(raw.tags ?? []).join(" ")} ${raw.company_name}`))
+      .map(normaliseRemotiveJob)
+      .filter((j) => j.id && j.title && j.url);
+    remotiveCache = { at: Date.now(), jobs };
+    return jobs;
+  } catch { return remotiveCache.jobs; }
+}
+
+async function fetchRemoteOk(fetchImpl) {
+  try {
+    const res = await fetchImpl("https://remoteok.com/api", {
+      headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (Array.isArray(data) ? data : [])
+      .filter((raw) => raw && raw.position && isRelevantText(`${raw.position} ${(raw.tags ?? []).join(" ")} ${raw.company}`))
+      .map(normaliseRemoteOkJob)
+      .filter((j) => j.id && j.title && j.url);
+  } catch { return []; }
+}
+
+async function fetchArbeitnow(fetchImpl) {
+  try {
+    const res = await fetchImpl("https://www.arbeitnow.com/api/job-board-api", {
+      headers: { accept: "application/json", "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.data ?? [])
+      .filter((raw) => isRelevantText(`${raw.title} ${(raw.tags ?? []).join(" ")} ${raw.company_name}`))
+      .map(normaliseArbeitnowJob)
+      .filter((j) => j.id && j.title && j.url);
+  } catch { return []; }
+}
+
+async function fetchCryptoJobsList(fetchImpl) {
+  const key = process.env.CRYPTOJOBSLIST_API_KEY;
+  if (!key) return [];
+  const queries = ["marketing", "growth", "business development", "community", "content", ""];
+  const out = [];
+  await Promise.all(queries.map(async (q) => {
+    try {
+      const params = new URLSearchParams({ remote: "true", limit: "50" });
+      if (q) params.set("query", q);
+      const res = await fetchImpl(`https://api.cryptojobslist.com/public/jobs?${params}`, {
+        headers: { accept: "application/json", "x-api-key": key, "user-agent": "CircleHotline/0.2 (+https://circle-hotline.onrender.com)" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = Array.isArray(data) ? data : (data.jobs ?? data.data ?? []);
+      out.push(...items.map(normaliseCryptoJobsListJob).filter((j) => j.id && j.title && j.url));
+    } catch { /* source down, feed carries on */ }
+  }));
+  return out;
+}
+
+export function mergeJobs(lists) {
+  const byKey = new Map();
+  const newestFirst = lists.flat().sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
+  for (const job of newestFirst) {
+    const titleKey = `${job.title?.toLowerCase()}|${job.company?.toLowerCase()}`;
+    if (!byKey.has(job.id) && !byKey.has(titleKey)) {
+      byKey.set(job.id, job);
+      byKey.set(titleKey, job);
     }
   }
-  const sorted = [...byId.values()].sort((a, b) => Date.parse(b.publishedAt ?? 0) - Date.parse(a.publishedAt ?? 0));
-  const tracked = await markSeen(sorted);
-  cache = { at: Date.now(), jobs: tracked, source: "Himalayas" };
-  return { jobs: tracked.slice(0, limit), source: "Himalayas", fetchedAt: new Date(cache.at).toISOString(), cached: false };
+  return [...new Set(byKey.values())];
+}
+
+export async function fetchBlockchainJobs({ limit = 25, fetchImpl = fetch } = {}) {
+  if (cache.jobs && Date.now() - cache.at < CACHE_MS) {
+    return { jobs: cache.jobs.slice(0, limit), source: cache.source, sources: cache.sources, fetchedAt: new Date(cache.at).toISOString(), cached: true };
+  }
+  const [web3Jobs, himalayas, remotive, remoteOk, arbeitnow, cryptoJobsList] = await Promise.all([
+    fetchWeb3Career(fetchImpl).catch(() => null),
+    fetchHimalayas(fetchImpl),
+    fetchRemotive(fetchImpl),
+    fetchRemoteOk(fetchImpl),
+    fetchArbeitnow(fetchImpl),
+    fetchCryptoJobsList(fetchImpl),
+  ]);
+  const lists = [web3Jobs ?? [], himalayas, remotive, remoteOk, arbeitnow, cryptoJobsList];
+  const sources = [...new Set(lists.flat().map((j) => j.source))];
+  const merged = mergeJobs(lists);
+  if (!merged.length) throw new Error("Every jobs source was unreachable.");
+  const tracked = await markSeen(merged);
+  const source = sources.join(" + ");
+  cache = { at: Date.now(), jobs: tracked, source, sources };
+  return { jobs: tracked.slice(0, limit), source, sources, fetchedAt: new Date(cache.at).toISOString(), cached: false };
 }
 
 export function speakJobs(result, limit = 5) {
@@ -181,7 +360,7 @@ export function speakJobs(result, limit = 5) {
   const lines = jobs.map((j, i) => {
     const salary = j.minSalary && j.maxSalary
       ? `, paying $${Number(j.minSalary).toLocaleString("en-US")} to $${Number(j.maxSalary).toLocaleString("en-US")} a year`
-      : "";
+      : j.salaryText ? `, pay listed as ${j.salaryText}` : "";
     const where = j.locationRestrictions.length === 0
       ? ", remote with no country restriction listed"
       : j.locationRestrictions.length <= 3
